@@ -2,7 +2,8 @@
 Ultralytics YOLO 기반 차량(자동차/버스/트럭/오토바이) 정밀 카운터
 
 인식률/카운팅 정확도를 높이기 위해 적용한 것:
-  1. 모델 자동 선택: GPU면 가장 정확한 yolo11x + 1280 입력, CPU면 yolo11m + 960 입력
+  1. 모델 자동 선택: 바탕화면(스크립트 폴더)에 받아 둔 yolo11*.pt 를 우선 사용.
+     없으면 GPU는 yolo11x + 1280 입력, CPU는 yolo11s + 640 입력을 자동 다운로드
      (멀리 있는 작은 차량까지 잡도록 입력 해상도를 키움)
   2. 클래스 무관 NMS(agnostic_nms): 같은 차가 car/truck/bus 로 동시에 잡혀
      박스가 2개 생기고 2번 카운트되는 문제를 막음
@@ -139,11 +140,47 @@ def pick_device():
             return "mps", False, "mps"
     except Exception:
         pass
-    print("[INFO] GPU 없음 -> CPU 사용 (느리면 --model yolo11s.pt --imgsz 640)")
+    print("[INFO] GPU 없음 -> CPU 사용 (더 빠르게: --model yolo11n.pt / 더 정확하게: --model yolo11m.pt)")
     return "cpu", False, "cpu"
 
 
-AUTO_MODEL = {"cuda": ("yolo11x.pt", 1280), "mps": ("yolo11l.pt", 960), "cpu": ("yolo11m.pt", 960)}
+SCRIPT_DIR = Path(__file__).resolve().parent
+
+# 장치별로 먼저 찾을 모델 순서(앞쪽이 우선). GPU 는 정확한 순, CPU 는 속도/정확도 균형(s) 우선
+MODEL_ORDER = {
+    "cuda": ["yolo11x.pt", "yolo11l.pt", "yolo11m.pt", "yolo11s.pt", "yolo11n.pt"],
+    "mps": ["yolo11l.pt", "yolo11m.pt", "yolo11s.pt", "yolo11n.pt", "yolo11x.pt"],
+    "cpu": ["yolo11s.pt", "yolo11m.pt", "yolo11n.pt", "yolo11l.pt", "yolo11x.pt"],
+}
+
+
+def find_local(name: str):
+    """스크립트 폴더(바탕화면) 또는 현재 폴더에 있는 정상 크기의 모델 파일 경로."""
+    p = Path(name)
+    cands = [p] if p.is_absolute() else [SCRIPT_DIR / p, Path.cwd() / p]
+    for f in cands:
+        if f.is_file() and f.stat().st_size > 1_000_000:  # 받다 만 파일은 제외
+            return f
+    return None
+
+
+def resolve_model(name: str, kind: str) -> str:
+    """auto 면 이미 받아 둔 모델을 우선 사용(없을 때만 다운로드)."""
+    if name != "auto":
+        f = find_local(name)
+        return str(f) if f else name
+    for m in MODEL_ORDER[kind]:
+        f = find_local(m)
+        if f:
+            return str(f)
+    return MODEL_ORDER[kind][0]  # 아무것도 없으면 자동 다운로드
+
+
+def auto_imgsz(model_path: str, kind: str) -> int:
+    if kind == "cuda":
+        return 1280
+    stem = Path(model_path).stem.lower()
+    return 640 if stem.endswith(("n", "s")) else 960  # CPU 에서 작은 모델은 640 이 균형이 좋음
 
 
 def write_tracker_yaml(reid: bool) -> str:
@@ -274,9 +311,9 @@ def parse_args():
     p = argparse.ArgumentParser(description="YOLO 기반 차량 정밀 카운터 (차량당 1회, 바탕화면 CSV 기록)")
     p.add_argument("--source", default="0", help="웹캠 인덱스(기본 0), 영상 파일 경로 또는 RTSP 주소")
     p.add_argument("--model", default="auto",
-                   help="YOLO 모델. auto=GPU면 yolo11x.pt, CPU면 yolo11m.pt (자동 다운로드)")
+                   help="YOLO 모델. auto=바탕화면(스크립트 폴더)에 받아 둔 yolo11*.pt 를 자동 사용, 없으면 다운로드")
     p.add_argument("--imgsz", type=int, default=0,
-                   help="추론 입력 크기. 0=자동(GPU 1280 / CPU 960). 클수록 멀리 있는 차까지 인식")
+                   help="추론 입력 크기. 0=자동(GPU 1280 / CPU: m 이상 960, s·n 640). 클수록 멀리 있는 차까지 인식")
     p.add_argument("--classes", default="car,bus,truck,motorcycle",
                    help="셀 종류(쉼표 구분). 기본 car,bus,truck,motorcycle")
     p.add_argument("--tracker", default="auto",
@@ -315,10 +352,8 @@ def main():
         )
 
     device, half, kind = pick_device()
-    model_name, auto_imgsz = AUTO_MODEL[kind]
-    if args.model != "auto":
-        model_name = args.model
-    imgsz = args.imgsz or auto_imgsz
+    model_name = resolve_model(args.model, kind)
+    imgsz = args.imgsz or auto_imgsz(model_name, kind)
     print(f"[INFO] 모델: {model_name}, 입력 크기: {imgsz}")
     model = YOLO(model_name)
 
