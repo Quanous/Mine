@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>항공기 지연 예측과 긴급 화물 우선순위</title>
+<meta name="claude:search" content="기압, 기압 변화, 풍속, 강수량, 시정, 악기상(태풍·뇌우·안개)을 입력하면 항공기 지연 위험도와 예상 지연 시간을 계산하는 시뮬레이터입니다. 지연 시간에 맞춰 의료품, 백신, 신선식품 같은 화물의 우선 운송 순위와 대체 경로를 정해 줍니다. 지구과학 탐구 보고서용 기상-항공 물류 모델입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#0e1726,#e8eef6);--mute:light-dark(#55627a,#9fb0c6);
+--sky:light-dark(#1663d6,#1a4f9e);--skyink:#ffffff;--line:light-dark(#dfe5ee,#24334a);--card:light-dark(#f3f6fa,#121d2c);
+--hot:light-dark(#e0451f,#ff6b47);--ok:light-dark(#1f8a4c,#4cc47f);--warn:light-dark(#c98a00,#f0b429)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--sky);color:var(--skyink);padding:36px 0 30px}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.1;margin:0 0 12px;font-weight:700}
+header p{margin:0;max-width:68ch;opacity:.92}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:0 0 6px}
+section{padding:36px 0;border-bottom:1px solid var(--line)}
+.lead{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--sky)}
+button.on{background:var(--sky);color:#fff;border-color:var(--sky)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ctl label{font-weight:600}
+.ctl small{grid-column:1/-1;color:var(--mute);font-size:13px}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--sky);height:28px}
+input[type=number],input[type=text],select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.hz{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.hz span{width:100%;font-weight:600}
+.out{background:var(--card);border-radius:16px;padding:24px}
+.big{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;margin-bottom:16px}
+.big div b{display:block;font-size:clamp(44px,7vw,68px);line-height:1;font-weight:700}
+.big div span{color:var(--mute);font-size:14px}
+.meter{height:16px;border-radius:9px;background:linear-gradient(90deg,var(--ok),var(--warn),var(--hot));position:relative;margin:6px 0 18px}
+.meter i{position:absolute;top:-6px;width:4px;height:28px;background:var(--ink);border-radius:2px;transition:left .3s}
+.verdict{font-size:18px;font-weight:600;margin:0 0 18px}
+.f{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:7px 0}
+.f .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.f .bar i{display:block;height:100%;background:var(--sky);transition:width .3s}
+.f em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.f p{grid-column:1/-1;margin:-4px 0 4px;color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;color:#fff}
+.t1{background:var(--ok)}.t2{background:var(--warn);color:#1a1200}.t3{background:var(--hot)}.t0{background:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}
+.row > *{flex:1 1 140px}
+.row label{display:block;font-size:13px;color:var(--mute)}
+.sum{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+.sum div{background:var(--card);border-radius:12px;padding:12px 16px;flex:1 1 150px}
+.sum b{display:block;font-size:26px}
+.sum span{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+.steps div{border-top:4px solid var(--sky);padding:12px 2px}
+.steps b{display:block;margin-bottom:4px}
+.del{min-height:36px;padding:4px 10px;font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header><div class="wrap">
+<h1>기상 데이터로 항공기 지연을 예측하고, 긴급 화물부터 보낸다</h1>
+<p>기압, 풍속, 강수량, 시정 같은 기상 데이터를 바꾸면 지연 위험도와 예상 지연 시간이 계산됩니다. 계산된 지연 시간을 기준으로 어떤 화물을 먼저 실을지, 어떤 화물을 다른 경로로 돌릴지 정합니다.</p>
+</div></header>
+
+<section><div class="wrap">
+<h2>1. 항공기 지연 예측</h2>
+<p class="lead">상황 예시를 고르거나 값을 직접 조절해 보세요. 각 요인 아래에 관련 지구과학 개념을 적었습니다.</p>
+<div class="grid">
+<div>
+<div class="presets" id="presets"></div>
+<div id="ctls"></div>
+<div class="hz" id="hz"><span>악기상 종류</span></div>
+</div>
+<div class="out" aria-live="polite">
+<div class="big">
+<div><b id="prob">0%</b><span>지연 위험도</span></div>
+<div><b id="delay">0분</b><span>예상 지연 시간</span></div>
+</div>
+<div class="meter"><i id="needle"></i></div>
+<p class="verdict" id="verdict"></p>
+<div id="factors"></div>
+</div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>2. 긴급 화물 우선 운송</h2>
+<p class="lead">위에서 계산한 예상 지연 시간을 각 화물의 허용 시간(언제까지 도착해야 하는지)과 비교합니다. 우선순위 점수가 높은 화물부터 다음 항공편에 싣고, 기다리면 늦는 화물은 대체 경로로 돌립니다.</p>
+<div class="sum" id="sum"></div>
+<div class="row">
+<div><label for="cap">다음 항공편 화물칸 여유 (kg)</label><input type="number" id="cap" value="1200" min="0" step="50"></div>
+</div>
+<div class="scroll"><table class="stack" id="tbl">
+<thead><tr><th>순위</th><th>화물</th><th>종류</th><th>허용 시간</th><th>무게</th><th>점수</th><th>판단</th><th></th></tr></thead>
+<tbody></tbody></table></div>
+<p class="note">표의 화물은 예시입니다. 아래에서 직접 추가하거나 삭제할 수 있습니다.</p>
+<form class="row" id="add">
+<div><label for="aN">화물 이름</label><input type="text" id="aN" required placeholder="예: 수혈용 혈액"></div>
+<div><label for="aC">종류</label><select id="aC"></select></div>
+<div><label for="aH">허용 시간 (시간)</label><input type="number" id="aH" value="12" min="0" step="0.5"></div>
+<div><label for="aW">무게 (kg)</label><input type="number" id="aW" value="100" min="1"></div>
+<div><label for="aT"><input type="checkbox" id="aT"> 온도 관리 필요</label><button type="submit">화물 추가</button></div>
+</form>
+</div></section>
+
+<section><div class="wrap">
+<h2>3. 프로그램이 사용하는 판단 기준</h2>
+<p class="lead">보고서에 그대로 옮겨 쓸 수 있도록 계산 과정을 단계별로 정리했습니다. 가중치는 탐구용으로 정한 값이며, 실제 공항 자료로 보정할 수 있습니다.</p>
+<div class="steps">
+<div><b>① 요인 점수화</b>기압, 3시간 기압 변화, 풍속, 강수량, 시정을 각각 0~1 점수로 바꿉니다. 기압이 낮을수록, 기압이 빨리 떨어질수록, 바람과 비가 강할수록, 시정이 짧을수록 점수가 높습니다.</div>
+<div><b>② 지연 위험도</b>요인 점수에 가중치를 곱해 더하고 악기상 가산점을 더한 뒤, 로지스틱 함수로 0~100% 확률로 바꿉니다.</div>
+<div><b>③ 예상 지연 시간</b>위험도 × 악기상별 최대 지연 시간입니다. 안개는 짧고 국지적(4시간), 뇌우는 2시간, 전선·강풍은 6시간, 태풍은 길고 광범위(24시간)로 둡니다.</div>
+<div><b>④ 화물 우선순위</b>점수 = 종류 점수 + 긴급도(허용 시간이 짧을수록 높음) + 온도 관리 가산점. 점수가 높은 순서대로 화물칸 여유 무게만큼 싣습니다.</div>
+<div><b>⑤ 대체 경로 판단</b>허용 시간이 예상 지연 시간보다 짧으면 항공기를 기다리지 않고 육상 운송이나 다른 공항을 이용하도록 합니다.</div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const C=[
+ {k:'p',name:'기압',unit:'hPa',min:940,max:1040,step:1,v:1013,
+  f:v=>clamp((1013-v)/35),w:2.0,concept:'저기압 중심에서는 상승 기류로 구름과 비가 생긴다.'},
+ {k:'dp',name:'3시간 기압 변화',unit:'hPa',min:-10,max:5,step:0.5,v:0,
+  f:v=>clamp(-v/6),w:1.6,concept:'기압이 급히 떨어지면 전선이나 저기압이 다가오고 있다는 신호다.'},
+ {k:'ws',name:'풍속',unit:'m/s',min:0,max:40,step:1,v:4,
+  f:v=>clamp((v-7)/18),w:3.0,concept:'등압선 간격이 좁을수록(기압 차이가 클수록) 바람이 강해져 이착륙이 어렵다.'},
+ {k:'rn',name:'시간당 강수량',unit:'mm',min:0,max:80,step:1,v:0,
+  f:v=>clamp(v/30),w:2.0,concept:'전선이 지나갈 때 강한 비가 내리고, 적란운은 집중 호우를 만든다.'},
+ {k:'vis',name:'시정',unit:'m',min:50,max:10000,step:50,v:10000,
+  f:v=>clamp((3000-v)/2700),w:3.0,concept:'안개는 지표 부근 공기가 냉각되어 생기며 시야를 가려 운항을 제한한다.'}
+];
+const H={
+ none:{name:'없음',add:0,max:360},
+ fog:{name:'안개',add:1.6,max:240},
+ ts:{name:'뇌우',add:2.0,max:120},
+ typ:{name:'태풍',add:4.0,max:1440}
+};
+const P=[
+ {name:'맑음',v:{p:1022,dp:0.5,ws:3,rn:0,vis:10000},h:'none'},
+ {name:'한랭 전선 통과',v:{p:1002,dp:-4,ws:14,rn:15,vis:5000},h:'none'},
+ {name:'짙은 안개',v:{p:1018,dp:0,ws:1,rn:0,vis:200},h:'fog'},
+ {name:'여름철 뇌우',v:{p:1004,dp:-2,ws:17,rn:40,vis:2500},h:'ts'},
+ {name:'태풍 접근',v:{p:965,dp:-8,ws:30,rn:55,vis:1500},h:'typ'}
+];
+const CAT={
+ med:{name:'의료·혈액',s:50},
+ vac:{name:'백신·의약품',s:40},
+ food:{name:'신선식품',s:25},
+ part:{name:'산업 부품',s:15},
+ gen:{name:'일반 화물',s:5}
+};
+const S={hz:'none',cap:1200,cargo:[
+ {n:'수혈용 혈액',c:'med',h:3,w:40,t:true},
+ {n:'독감 백신',c:'vac',h:20,w:300,t:true},
+ {n:'이식용 장기 보존 용액',c:'med',h:8,w:60,t:true},
+ {n:'활전복',c:'food',h:14,w:250,t:true},
+ {n:'반도체 장비 부품',c:'part',h:36,w:500,t:false},
+ {n:'전자상거래 소포',c:'gen',h:72,w:800,t:false}
+]};
+C.forEach(c=>S[c.k]=c.v);
+try{const s=JSON.parse(localStorage.getItem('fdelay1')||'null');if(s)Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('fdelay1',JSON.stringify(S))}catch(e){}};
+
+$('ctls').innerHTML=C.map(c=>`<div class="ctl"><label for="r_${c.k}">${c.name} (${c.unit})</label><input type="number" id="n_${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.name} 값"><input type="range" id="r_${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"></div>`).join('');
+$('hz').innerHTML+=Object.entries(H).map(([k,h])=>`<button type="button" data-h="${k}">${h.name}</button>`).join('');
+$('presets').innerHTML=P.map((p,i)=>`<button type="button" data-p="${i}">${p.name}</button>`).join('');
+$('aC').innerHTML=Object.entries(CAT).map(([k,c])=>`<option value="${k}">${c.name}</option>`).join('');
+
+let D=0;
+function predict(){
+ let z=-4.2;
+ const fs=C.map(c=>{const x=c.f(+S[c.k]);z+=c.w*x;return{c,x}});
+ z+=H[S.hz].add;
+ const prob=1/(1+Math.exp(-z));
+ let maxD=H[S.hz].max;
+ if(S.hz==='none'&&fs[4].x>0.6)maxD=240;
+ D=prob<0.1?0:Math.round(prob*maxD/5)*5;
+ return{prob,fs};
+}
+function fmt(m){if(m<60)return m+'분';const h=Math.floor(m/60),r=m%60;return h+'시간'+(r?' '+r+'분':'')}
+function render(){
+ C.forEach(c=>{$('n_'+c.k).value=S[c.k];$('r_'+c.k).value=S[c.k]});
+ document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',b.dataset.h===S.hz));
+ $('cap').value=S.cap;
+ const {prob,fs}=predict();
+ const pct=Math.round(prob*100);
+ $('prob').textContent=pct+'%';
+ $('delay').textContent=fmt(D);
+ $('needle').style.left=`calc(${pct}% - 2px)`;
+ let v;
+ if(S.hz==='typ'&&pct>70)v='결항 가능성이 높습니다. 공항 폐쇄에 대비해 긴급 화물은 대체 경로를 준비하세요.';
+ else if(pct>=70)v='지연이 거의 확실합니다. 긴급 화물 우선순위를 다시 정해야 합니다.';
+ else if(pct>=40)v='지연 가능성이 있습니다. 허용 시간이 짧은 화물을 점검하세요.';
+ else v='정상 운항이 예상됩니다.';
+ $('prob').style.color=pct>=70?'var(--hot)':pct>=40?'var(--warn)':'var(--ok)';
+ $('verdict').textContent=v;
+ $('factors').innerHTML=fs.map(({c,x})=>`<div class="f"><span>${c.name}</span><div class="bar"><i style="width:${Math.round(x*100)}%"></i></div><em>${Math.round(x*100)}</em><p>${c.concept}</p></div>`).join('')
+  +(S.hz!=='none'?`<div class="f"><span>악기상</span><div class="bar"><i style="width:${Math.round(H[S.hz].add/4*100)}%;background:var(--hot)"></i></div><em>+${H[S.hz].add}</em><p>${({fog:'안개: 짧고 국지적인 지연',ts:'뇌우: 적란운의 강한 하강 기류로 이착륙이 위험',typ:'태풍: 길고 광범위한 결항'})[S.hz]}</p></div>`:'');
+ cargo();
+ save();
+}
+function cargo(){
+ const list=S.cargo.map((g,i)=>{
+  const urg=clamp(1-g.h/48)*40;
+  const sc=Math.round(CAT[g.c].s+urg+(g.t?10:0));
+  return{...g,i,sc};
+ }).sort((a,b)=>b.sc-a.sc||a.h-b.h);
+ let left=+S.cap,air=0,alt=0,wait=0;
+ const rows=list.map((g,r)=>{
+  let tag;
+  if(g.h*60<D){tag='<span class="tag t3">대체 경로 (육상·타 공항)</span>';alt++}
+  else if(g.w<=left){left-=g.w;tag='<span class="tag t1">다음 항공편 우선 탑재</span>';air++}
+  else{tag='<span class="tag t2">후속 항공편 대기</span>';wait++}
+  return `<tr><td class="n">${r+1}</td><td>${esc(g.n)}${g.t?' <span class="note">(온도 관리)</span>':''}</td><td>${CAT[g.c].name}</td><td class="n">${g.h}시간</td><td class="n">${g.w}kg</td><td class="n"><b>${g.sc}</b></td><td>${tag}</td><td><button type="button" class="del" data-d="${g.i}" aria-label="${esc(g.n)} 삭제">삭제</button></td></tr>`;
+ });
+ $('tbl').tBodies[0].innerHTML=rows.join('')||'<tr><td colspan="8">화물을 추가하세요.</td></tr>';
+ $('sum').innerHTML=[[fmt(D),'예상 지연 시간'],[air+'건','우선 탑재'],[alt+'건','대체 경로'],[wait+'건','후속편 대기'],[left+'kg','남은 화물칸']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+C.forEach(c=>{
+ const set=e=>{let x=+e.target.value;if(isNaN(x))return;S[c.k]=clamp(x,c.min,c.max);render()};
+ $('r_'+c.k).addEventListener('input',set);
+ $('n_'+c.k).addEventListener('change',set);
+});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.h){S.hz=t.dataset.h;render()}
+ if(t.dataset.p){const p=P[+t.dataset.p];Object.assign(S,p.v);S.hz=p.h;render()}
+ if(t.dataset.d!==undefined){S.cargo.splice(+t.dataset.d,1);render()}
+});
+$('cap').addEventListener('change',e=>{S.cap=Math.max(0,+e.target.value||0);render()});
+$('add').addEventListener('submit',e=>{
+ e.preventDefault();
+ const n=$('aN').value.trim();if(!n)return;
+ S.cargo.push({n,c:$('aC').value,h:Math.max(0,+$('aH').value||0),w:Math.max(1,+$('aW').value||1),t:$('aT').checked});
+ $('aN').value='';render();
+});
+render();
+}
+</script>
+</body>
+</html>
