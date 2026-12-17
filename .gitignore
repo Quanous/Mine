@@ -4,3 +4,7 @@ out/
 shots/
 *.user
 .vs/
+
+# 평형 관리국: 개인 BGM 파일은 저장소에 올리지 않음
+equilibrium/bgm.mp3
+equilibrium/*-bgm.html
