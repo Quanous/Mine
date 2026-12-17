@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>평형 관리국</title>
+<meta name="claude:search" content="평형 관리국은 하버-보슈 공정(N₂ + 3H₂ ⇌ 2NH₃)을 주제로 한 지하 연구 시설 관리 게임입니다. 3분 동안 직원 다섯 명을 반응기 네 곳에 보내 가열·냉각·가압·감압·점검을 시키고, 폭주한 반응기는 르샤틀리에 원리 퀴즈로 진압합니다. 거의 검은 배경에 주황 강조, 측면 단면도 시설 지도, 앰비언트 드론 사운드가 있는 시설 관리 시뮬레이션입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0908;--pan:#110f0e;--pan2:#181514;--line:#2c2623;--ink:#e9e0cf;--dim:#9a9083;--or:#f08a24;--or2:#ffb760;--red:#e3342b;--red2:#ff6a5c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.disp{font-family:'Black Han Sans','IBM Plex Sans KR',sans-serif;font-weight:400;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;background:var(--pan2);border:1px solid var(--line);border-radius:3px;padding:6px 12px;cursor:pointer;min-height:36px}
+button:hover:not(:disabled){border-color:var(--or);color:var(--or2)}
+button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.on{background:var(--or);color:#140b03;border-color:var(--or)}
+.hide{display:none!important}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+
+/* top bar */
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 16px;border-bottom:1px solid var(--line);background:linear-gradient(#141110,#0c0a09)}
+#brand{font-size:26px;color:var(--or);letter-spacing:.02em}
+.hstat{display:flex;flex-direction:column;line-height:1.1}
+.hstat small{color:var(--dim);font-size:13px}
+.hstat b{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:26px}
+#tLeft.low{color:var(--red2);animation:blink .8s steps(2) infinite}
+#quota{flex:1 1 260px;display:flex;flex-direction:column;gap:4px}
+#quota .row{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+#quota .row b{color:var(--ink);font-weight:700}
+.qbar{position:relative;height:14px;background:#1b1715;border:1px solid var(--line)}
+.qbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8d4610,var(--or));width:0}
+.qbar.done i{background:linear-gradient(90deg,var(--or),var(--or2))}
+#ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#ctrl .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+#ctrl button{padding:4px 10px;font-size:14px}
+
+/* middle */
+#mid{display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
+#mapwrap{position:relative;min-height:0;overflow:hidden;background:#050404}
+#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+#pauseTag{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--or);color:#140b03;padding:4px 16px;font-family:'Black Han Sans',sans-serif;font-size:18px;pointer-events:none}
+#mapwrap.paused{box-shadow:inset 0 0 0 3px var(--or)}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dim);pointer-events:none;background:rgba(5,4,4,.7);padding:3px 8px}
+#pendTag{position:absolute;top:12px;left:12px;background:#1d130a;border:1px solid var(--or);color:var(--or2);padding:6px 12px;font-size:14px;pointer-events:none}
+
+#side{border-left:1px solid var(--line);background:var(--pan);overflow-y:auto;display:flex;flex-direction:column}
+.sec{padding:12px 14px;border-bottom:1px solid var(--line)}
+.sech{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sech h3{font-size:17px;color:var(--or)}
+.sech span{color:var(--dim);font-size:13px}
+
+/* reactor panel */
+#rxHead{display:flex;align-items:center;gap:10px}
+#rxHead .rid{font-family:'Black Han Sans',sans-serif;font-size:30px}
+#rxHead .rname{font-size:16px;font-weight:700}
+#rxHead .rnote{font-size:13px;color:var(--dim)}
+.risk{margin-left:auto;border:1px solid var(--or);color:var(--or);padding:2px 8px;font-size:13px;white-space:nowrap}
+.risk.r3{border-color:var(--red);color:var(--red2)}
+#rxBody{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;margin-top:10px}
+.tank{position:relative;height:150px;border:2px solid #4a3f37;border-radius:18px 18px 8px 8px;background:#0d0b0a;overflow:hidden}
+.tank i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffb760,#c1590f 40%,#5d2606);transition:height .4s}
+.tank b{position:absolute;inset:auto 0 6px 0;text-align:center;font-size:13px;color:var(--ink);font-weight:700;text-shadow:0 1px 3px #000,0 0 2px #000}
+.tank em{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:12px;font-style:normal;color:var(--dim)}
+.rd{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px;align-content:start}
+.rd dt{color:var(--dim)}
+.rd dd{margin:0;text-align:right;font-weight:500}
+.rd dd.bv{font-family:'Black Han Sans',sans-serif;font-size:20px;font-weight:400}
+.lock{color:#5f574f;letter-spacing:.1em}
+.neg{color:var(--red2)}
+.pos{color:var(--or2)}
+.sbar{height:10px;background:#1b1715;border:1px solid var(--line);margin-top:6px;position:relative}
+.sbar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.sbar.warn i{background:var(--or)}
+.sbar.bad i{background:var(--red)}
+#obs{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--dim)}
+#obs .pip{width:22px;height:8px;border:1px solid var(--or);display:inline-block}
+#obs .pip.f{background:var(--or)}
+#opt{margin-top:6px;font-size:14px;padding:6px 8px;border:1px dashed #5a4a3a;color:var(--dim)}
+#opt b{color:var(--or2)}
+#works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+#works button{display:flex;flex-direction:column;align-items:flex-start;padding:6px 8px;min-height:56px;text-align:left;line-height:1.25}
+#works button b{font-size:15px}
+#works button small{font-size:12px;color:var(--dim)}
+#works button.sup{border-color:#6b2420}
+#works button.sup:not(:disabled){background:#2a0d0b;border-color:var(--red);color:var(--red2);animation:pulse 1s infinite}
+#works button.pend{background:var(--or);color:#140b03;border-color:var(--or)}
+#works button.pend small{color:#3b1d05}
+#pend{margin-top:8px;font-size:14px;color:var(--or2);min-height:21px}
+
+/* employees */
+.emp{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border:1px solid transparent;border-radius:3px;cursor:pointer}
+.emp:hover{background:#1a1614}
+.emp.sel{border-color:var(--or);background:#1c140d}
+.emp.elig{border-color:#6a4219;background:#1a120b}
+.emp.elig:hover{border-color:var(--or)}
+.emp.no{opacity:.45}
+.emp svg{width:44px;height:44px;display:block;background:#1b1715;border:1px solid var(--line)}
+.en{display:flex;gap:6px;align-items:baseline}
+.en b{font-size:15px}
+.spec{font-size:12px;border:1px solid #5a4a3a;padding:0 5px;color:var(--or2)}
+.fb{height:6px;background:#1b1715;margin:4px 0 2px;position:relative}
+.fb i{position:absolute;inset:0 auto 0 0;background:#b9ad98}
+.fb.hi i{background:var(--red)}
+.est{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eact{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.eact .ch{font-size:13px;color:var(--or2);white-space:nowrap}
+.eact .ch.bad{color:var(--red2)}
+.eact button{font-size:13px;padding:2px 8px;min-height:30px}
+
+#log{font-size:13px;max-height:none;flex:1;overflow:auto}
+#logList{list-style:none;margin:0;padding:0}
+#logList li{padding:3px 0;border-bottom:1px solid #1d1917;color:#c9bfae}
+#logList li span{color:#6c645a;margin-right:6px;font-variant-numeric:tabular-nums}
+#logList li.w{color:var(--red2)}
+#logList li.g{color:var(--or2)}
+
+/* rules */
+#rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:#0c0a09}
+#rules div{padding:8px 14px;border-right:1px solid var(--line);font-size:13px;color:var(--dim)}
+#rules div:last-child{border-right:0}
+#rules b{display:block;color:var(--ink);font-size:14px}
+
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(4,3,3,.88);display:grid;place-items:center;z-index:20;padding:16px;overflow:auto}
+.card{width:min(760px,100%);background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--or);padding:26px 28px}
+#start{background:radial-gradient(ellipse at 50% 30%,#2a1606 0,#0a0807 55%,#050404 100%)}
+#start .card{background:rgba(17,15,14,.92)}
+#start h1{font-size:clamp(44px,8vw,78px);color:var(--or)}
+#start .eq{font-size:22px;margin:10px 0 16px;color:var(--ink);font-weight:500}
+#start p{margin:0 0 10px;color:#cfc5b3}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin:14px 0;font-size:14px;color:var(--dim)}
+.ctl kbd{font:inherit;color:var(--ink);border:1px solid var(--line);padding:0 6px;background:var(--pan2)}
+.big{font-family:'Black Han Sans',sans-serif;font-size:22px;padding:10px 30px;background:var(--or);color:#140b03;border:0;min-height:48px}
+.big:hover:not(:disabled){background:var(--or2);color:#140b03}
+.row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.bgmline{font-size:13px;color:var(--dim)}
+#quiz .card{border-top-color:var(--red)}
+#quiz .tag{color:var(--red2);font-size:14px;margin:0 0 6px}
+#qq{font-size:26px;margin-bottom:16px;line-height:1.3}
+#qo{display:grid;gap:8px}
+#qo button{text-align:left;padding:10px 14px;font-size:15px}
+#qo button.right{background:#3b2108;border-color:var(--or);color:var(--or2)}
+#qo button.wrong{background:#2a0d0b;border-color:var(--red);color:var(--red2)}
+#qe{margin:14px 0 0;color:#cfc5b3;min-height:1.5em}
+#qn{margin-top:14px}
+#end .grade{font-size:120px;color:var(--or);line-height:1}
+#end .ghead{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+#end table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
+#end th,#end td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+#end th{color:var(--dim);font-weight:500}
+#end td b{color:var(--or2)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats div{background:var(--pan2);padding:8px 10px}
+.stats small{display:block;color:var(--dim);font-size:13px}
+.stats b{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:26px}
+@keyframes blink{50%{opacity:.35}}
+@keyframes pulse{50%{box-shadow:0 0 0 3px rgba(227,52,43,.35)}}
+@media(max-width:1000px){
+ body{overflow:auto}
+ #app{height:auto}
+ #mid{grid-template-columns:minmax(0,1fr)}
+ #mapwrap{height:max(300px,min(62vh,68vw))}
+ #side{border-left:0}
+ #rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="top">
+  <div id="brand" class="disp">평형 관리국</div>
+  <div class="hstat"><small>남은 시간</small><b id="tLeft">03:00</b></div>
+  <div class="hstat"><small>초당 에너지</small><b id="eRate">0.0</b></div>
+  <div id="quota">
+   <div class="row"><span>누적 에너지 <b id="eTot">0</b> / 6000</span><span id="ePct">0%</span></div>
+   <div class="qbar" id="qbar"><i id="qfill"></i></div>
+  </div>
+  <div id="ctrl">
+   <button id="bPause" title="일시정지 (Space)">Ⅱ 정지</button>
+   <button id="bS1" class="on" title="1배속 (1)">1×</button>
+   <button id="bS2" title="2배속 (2)">2×</button>
+   <button id="bS3" title="3배속 (3)">3×</button>
+   <span class="sep"></span>
+   <button id="bSnd" class="on">사운드 켜짐</button>
+   <button id="bBgm">BGM 불러오기</button>
+   <button id="bBgmT" class="hide">BGM 켜짐</button>
+   <input id="fBgm" type="file" accept="audio/*,.mp3" class="hide">
+  </div>
+ </header>
+ <main id="mid">
+  <div id="mapwrap">
+   <canvas id="map"></canvas>
+   <div id="pauseTag" class="hide">일시정지 — Space로 재개</div>
+   <div id="pendTag" class="hide"></div>
+   <div id="hint">반응기 클릭 → 작업 선택 → 직원 선택 · 드래그 이동 · 휠 확대 · 우클릭 취소</div>
+  </div>
+  <aside id="side">
+   <section class="sec" id="rxSec">
+    <div id="rxHead"><span class="rid" id="rId">R-01</span><div><div class="rname" id="rName"></div><div class="rnote" id="rNote"></div></div><span class="risk" id="rRisk"></span></div>
+    <div id="rxBody">
+     <div class="tank" id="rTank"><em>NH₃</em><i id="rLiq"></i><b id="rLiqT"></b></div>
+     <div>
+      <dl class="rd">
+       <dt>온도</dt><dd class="bv" id="rT"></dd>
+       <dt>압력</dt><dd class="bv" id="rP"></dd>
+       <dt>초당 에너지</dt><dd class="bv" id="rE"></dd>
+       <dt>평형 수득률</dt><dd id="rY"></dd>
+       <dt>반응 도달률</dt><dd id="rA"></dd>
+       <dt>압력 비용</dt><dd id="rC"></dd>
+       <dt>안정도</dt><dd id="rS"></dd>
+      </dl>
+      <div class="sbar" id="rSbar"><i id="rSfill"></i></div>
+     </div>
+    </div>
+    <div id="obs"><span>관측</span><span class="pip" id="pip1"></span><span class="pip" id="pip2"></span><span class="pip" id="pip3"></span><span id="obsTxt"></span></div>
+    <div id="opt" class="hide"></div>
+    <div id="works"></div>
+    <div id="pend"></div>
+   </section>
+   <section class="sec">
+    <div class="sech"><h3>직원</h3><span>작업 중 피로 누적 · 70 이상 실패 위험</span></div>
+    <div id="emps"></div>
+   </section>
+   <section class="sec" id="log">
+    <div class="sech"><h3>관리 기록</h3><span id="logCnt"></span></div>
+    <ul id="logList"></ul>
+   </section>
+  </aside>
+ </main>
+ <footer id="rules">
+  <div><b>지친 직원은 실수한다</b>피로도 70부터 작업의 35%가 실패한다. 늦기 전에 휴게실로 보낼 것.</div>
+  <div><b>470℃, 230기압을 넘지 말 것</b>넘는 만큼 안정도가 빠르게 무너진다. 높은 조건에는 잦은 점검이 따른다.</div>
+  <div><b>폭주는 번진다</b>폭주한 반응기는 에너지를 내지 않고 이웃의 안정도를 깎는다. 즉시 진압할 것.</div>
+  <div><b>보는 만큼 안다</b>같은 반응기에 1·3·6회 작업하면 수득률, 비용, 최적 조건이 차례로 공개된다.</div>
+ </footer>
+</div>
+
+<div id="start" class="ov">
+ <div class="card">
+  <h1>평형 관리국</h1>
+  <div class="eq">N₂ + 3H₂ ⇌ 2NH₃ &nbsp;·&nbsp; ΔH &lt; 0</div>
+  <p>지하 7층, 하버-보슈 반응 구역. 반응기 네 기가 350℃, 110기압으로 돌고 있다. 3분 안에 직원 다섯 명을 움직여 에너지 할당량 <b>6000</b>을 채워라.</p>
+  <p>온도를 낮추면 평형은 암모니아 쪽으로 기울지만 반응이 느려진다. 압력을 높이면 수득률이 오르지만 비용이 든다. 균형점을 찾는 것이 관리자의 일이다.</p>
+  <div class="ctl">
+   <div>반응기 클릭 → 작업 → 직원</div>
+   <div><kbd>Space</kbd> 일시정지 (정지 중에도 배정 가능)</div>
+   <div>직원 먼저 선택 → 작업 버튼도 가능</div>
+   <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 진행 속도</div>
+   <div>지도 드래그 이동, 휠 확대</div>
+   <div><kbd>Esc</kbd> 또는 우클릭으로 취소</div>
+  </div>
+  <div class="row2">
+   <button class="big" id="bStart">업무 개시</button>
+   <button id="bBgm2">BGM 불러오기</button>
+   <span class="bgmline" id="bgmLine">BGM 없음</span>
+  </div>
+ </div>
+</div>
+
+<div id="quiz" class="ov hide">
+ <div class="card">
+  <p class="tag" id="qtag">폭주 진압 — 르샤틀리에 검증</p>
+  <h2 id="qq"></h2>
+  <div id="qo"></div>
+  <p id="qe"></p>
+  <button id="qn" class="big hide">업무 재개</button>
+ </div>
+</div>
+
+<div id="end" class="ov hide">
+ <div class="card">
+  <div class="ghead">
+   <div class="grade" id="gGrade">S</div>
+   <div>
+    <h2 id="gTitle" style="font-size:30px"></h2>
+    <p id="gSub" style="margin:8px 0 0;color:#cfc5b3"></p>
+   </div>
+  </div>
+  <table>
+   <thead><tr><th>반응기</th><th>내 최종 조건</th><th>최적 조건</th><th>수집량</th></tr></thead>
+   <tbody id="gRows"></tbody>
+  </table>
+  <div class="stats" id="gStats"></div>
+  <div class="row2"><button class="big" id="bAgain">다시 시작</button></div>
+ </div>
+</div>
+
+<script>
+{
+const EMBED_BGM = "";
+const $ = id => document.getElementById(id);
+
+/* ---------- chemistry ---------- */
+const RG = 8.314, EA = 100000, DH = 92000;
+const AFAC = Math.exp(EA / (RG * 700.15)); // k = 1 at 427℃
+const Kof = T => 5.9e5 * Math.exp(DH / RG * (1 / T - 1 / 298));
+const ycache = new Map();
+function yieldFrac(Tc, P) {
+  const key = Tc + ',' + P;
+  if (ycache.has(key)) return ycache.get(key);
+  const K = Kof(Tc + 273.15);
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 70; i++) {
+    const x = (lo + hi) / 2;
+    const q = (2 * x) ** 2 * (4 - 2 * x) ** 2 / ((1 - x) * (3 - 3 * x) ** 3) / (P * P);
+    if (q > K) hi = x; else lo = x;
+  }
+  const x = (lo + hi) / 2, y = 2 * x / (4 - 2 * x);
+  ycache.set(key, y);
+  return y;
+}
+const reachFrac = (Tc, slow) => 1 - Math.exp(-(AFAC * Math.exp(-EA / (RG * (Tc + 273.15)))) / slow);
+const calc = (T, P, c, slow) => { const y = yieldFrac(T, P), a = reachFrac(T, slow); return { y, a, cost: c * P, e: (y * a - c * P / 100) * 100 }; };
+
+/* ---------- constants ---------- */
+const TMIN = 320, TMAX = 590, PMIN = 70, PMAX = 350, DUR = 180, QUOTA = 6000;
+const FL = [330, 650, 970], RH = 270, SHAFT = 800, WW = 1600, WH = 1010;
+const SPEC = { heat: '열', press: '압력', insp: '점검' };
+const WORK = {
+  heat: { label: '가열', sub: '+30℃', spec: 'heat' },
+  cool: { label: '냉각', sub: '−30℃', spec: 'heat' },
+  press: { label: '가압', sub: '+40기압', spec: 'press' },
+  vent: { label: '감압', sub: '−40기압', spec: 'press' },
+  insp: { label: '점검', sub: '안정도 +45', spec: 'insp' },
+  supp: { label: '폭주 진압', sub: '퀴즈로 복구', spec: 'insp' }
+};
+const WORKKEYS = Object.keys(WORK);
+const RXDEF = [
+  { id: 'R-01', name: '값싼 숨결', risk: 'Ⅰ', c: .02, slow: 1, floor: 0, side: 0, note: '압력 비용이 거의 들지 않는다' },
+  { id: 'R-02', name: '평범한 화로', risk: 'Ⅱ', c: .06, slow: 1, floor: 0, side: 1, note: '모든 것이 평균적이다' },
+  { id: 'R-03', name: '비싼 심장', risk: 'Ⅲ', c: .08, slow: 1, floor: 2, side: 0, note: '실제 공장과 비슷한 조건' },
+  { id: 'R-04', name: '녹슨 촉매', risk: 'Ⅲ', c: .06, slow: 3, floor: 2, side: 1, note: '촉매가 낡아 반응 속도 1/3' }
+];
+const EMPDEF = [
+  { name: '한서진', spec: 'heat', suit: '#8e3f22', hair: '#1d1411', skin: '#dcc4a4' },
+  { name: '오태윤', spec: 'heat', suit: '#6b4a2e', hair: '#3b2a1f', skin: '#c9a885' },
+  { name: '민가람', spec: 'press', suit: '#3e5566', hair: '#111214', skin: '#e0c9ab' },
+  { name: '배수아', spec: 'press', suit: '#584a63', hair: '#5d3523', skin: '#d8bc9a' },
+  { name: '류도현', spec: 'insp', suit: '#5f5a46', hair: '#1a1a1a', skin: '#cfb28f' }
+];
+const QUIZ = [
+  { q: 'N₂ + 3H₂ ⇌ 2NH₃ 계의 압력을 높이면 평형은 어느 쪽으로 이동하는가?', a: ['정반응 쪽 (NH₃ 생성)', '역반응 쪽 (N₂, H₂ 생성)', '이동하지 않는다', '압력에 따라 K가 커진다'], e: '기체 분자 수가 4몰 → 2몰로 줄어드는 정반응 쪽으로 이동해 압력 증가를 누그러뜨린다. K는 변하지 않는다.' },
+  { q: '이 반응은 발열 반응이다. 온도를 낮추면 어떤 일이 생기는가?', a: ['평형은 NH₃ 쪽으로 이동하지만 반응 속도는 느려진다', '평형이 역반응 쪽으로 이동한다', 'K는 그대로이고 속도만 빨라진다', '평형도 속도도 변하지 않는다'], e: '발열 반응은 온도가 내려가면 열을 내는 정반응 쪽으로 이동하고 K가 커진다. 그러나 분자 운동이 둔해져 평형에 도달하는 속도는 느려진다.' },
+  { q: '반응 지수 Q가 평형 상수 K보다 작다(Q < K). 반응은 어느 방향으로 진행하는가?', a: ['정반응 쪽으로 진행한다', '역반응 쪽으로 진행한다', '이미 평형이다', '촉매를 넣어야만 진행한다'], e: '생성물이 아직 부족하다는 뜻이다. Q가 K에 도달할 때까지 정반응이 우세하게 일어난다.' },
+  { q: '다음 중 평형 상수 K의 값을 바꿀 수 있는 것은?', a: ['온도', '압력', '촉매', '반응물의 농도'], e: 'K는 온도만의 함수다. 압력·농도는 평형 위치만 옮기고, 촉매는 아무것도 옮기지 않는다.' },
+  { q: '철 촉매가 하버-보슈 공정에서 하는 일은?', a: ['평형에 도달하는 시간을 줄인다', 'NH₃의 평형 수득률을 높인다', 'K를 크게 만든다', '평형을 정반응 쪽으로 이동시킨다'], e: '촉매는 정반응과 역반응의 활성화 에너지를 똑같이 낮춘다. 평형의 위치와 K는 그대로, 도달 속도만 빨라진다.' },
+  { q: '반응기에서 생성된 NH₃를 계속 빼내면?', a: ['평형이 정반응 쪽으로 이동해 NH₃가 더 생긴다', '평형이 역반응 쪽으로 이동한다', 'K가 작아진다', '반응이 멈춘다'], e: '생성물 농도가 줄어 Q < K가 되므로 정반응이 다시 진행된다. 실제 공장은 NH₃를 액화해 분리한다.' },
+  { q: '수득률만 보면 낮은 온도가 유리한데, 실제 공장은 왜 400~450℃ 정도를 쓰는가?', a: ['낮은 온도에서는 반응이 너무 느려서 속도와 수득률을 타협한다', '높은 온도에서 K가 커지기 때문이다', '촉매가 고온에서만 평형을 이동시키기 때문이다', '압력을 낮추기 위해서다'], e: '온도를 낮추면 평형 수득률은 오르지만 반응 속도가 급격히 떨어진다. 시간당 생산량이 가장 큰 타협점이 400~450℃다.' },
+  { q: 'Q > K인 상태라면 반응은?', a: ['역반응 쪽으로 진행한다', '정반응 쪽으로 진행한다', '평형 상태다', 'K가 Q까지 커진다'], e: '생성물이 평형보다 많다. Q가 줄어 K와 같아질 때까지 역반응이 우세하다.' },
+  { q: '온도를 일정하게 둔 채 용기의 부피를 절반으로 줄이면?', a: ['정반응 쪽으로 이동한다', '역반응 쪽으로 이동한다', '이동하지 않는다', 'K가 두 배가 된다'], e: '부피를 줄이면 압력이 올라간다. 기체 몰수가 적은 쪽(2NH₃)으로 이동한다.' },
+  { q: '부피를 일정하게 유지한 채 아르곤(Ar)을 넣으면?', a: ['평형은 이동하지 않는다', '정반응 쪽으로 이동한다', '역반응 쪽으로 이동한다', 'K가 작아진다'], e: '전체 압력은 오르지만 N₂, H₂, NH₃ 각각의 부분 압력은 그대로라 Q가 변하지 않는다.' },
+  { q: '이 반응에서 온도를 높이면 K는?', a: ['작아진다', '커진다', '변하지 않는다', '압력에 따라 다르다'], e: '정반응이 발열이므로 온도를 높이면 역반응이 유리해지고 K가 작아진다.' },
+  { q: '평형 상태의 반응기에 N₂를 더 넣으면 H₂의 양은?', a: ['줄어든다', '늘어난다', '그대로다', '처음의 두 배가 된다'], e: '추가된 N₂를 소비하는 정반응 쪽으로 이동하므로 H₂도 함께 소모된다.' }
+];
+
+/* ---------- state ---------- */
+let R, W, G, floats, logs, quizBag, sel = 0, selEmp = -1, pending = null, started = false;
+const optim = RXDEF.map(d => {
+  let best = { e: -1e9 };
+  for (let T = TMIN; T <= TMAX; T += 30) for (let P = PMIN; P <= PMAX; P += 40) {
+    const r = calc(T, P, d.c, d.slow);
+    if (r.e > best.e) best = { T, P, e: r.e };
+  }
+  return best;
+});
+const THEOMAX = optim.reduce((s, o) => s + o.e, 0) * DUR;
+
+function geo(d) {
+  const x0 = d.side ? 880 : 60, floorY = FL[d.floor];
+  return d.side
+    ? { x0, x1: x0 + 660, floorY, top: floorY - RH, con: x0 + 95, tank: x0 + 540, txt: x0 + 200 }
+    : { x0, x1: x0 + 660, floorY, top: floorY - RH, con: x0 + 565, tank: x0 + 130, txt: x0 + 240 };
+}
+const WAITROOM = { x0: 60, x1: 720, floorY: FL[1] };
+const RESTROOM = { x0: 880, x1: 1540, floorY: FL[1] };
+const waitX = i => 150 + i * 105;
+const restX = i => 1020 + i * 100;
+
+function reset() {
+  R = RXDEF.map(d => Object.assign({}, d, geo(d), { T: 350, P: 110, stab: 100, melt: false, works: 0, busy: -1, got: 0, flash: 0 }));
+  W = EMPDEF.map((d, i) => Object.assign({}, d, { i, fatigue: 0, state: 'idle', x: waitX(i), y: FL[1], dir: 1, path: [], task: null, t: 0, dur: 0 }));
+  G = { time: DUR, energy: 0, paused: false, speed: 1, over: false, quiz: null, tasks: 0, fails: 0, melts: 0, qRight: 0, qAll: 0 };
+  floats = []; logs = []; sel = 0; selEmp = -1; pending = null;
+  quizBag = [];
+  $('logList').innerHTML = '';
+  setSpeed(1); setPause(false);
+  log('업무 개시. 반응기 4기 350℃ · 110기압 가동.', 'g');
+}
+
+/* ---------- helpers ---------- */
+const fmtT = s => { s = Math.max(0, Math.ceil(s)); return String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+const obsLv = r => r.works >= 6 ? 3 : r.works >= 3 ? 2 : r.works >= 1 ? 1 : 0;
+const rateOf = r => calc(r.T, r.P, r.c, r.slow);
+const isSpec = (w, type) => WORK[type].spec === w.spec;
+const durOf = (w, type) => isSpec(w, type) ? 2.5 : 4.5;
+const meltCount = () => R.filter(r => r.melt).length;
+function decayOf(r) {
+  if (r.melt) return 0;
+  return .35 + Math.max(0, r.T - 470) / 30 * .45 + Math.max(0, r.P - 230) / 40 * .35 + (meltCount()) * .6;
+}
+function log(msg, cls = '') {
+  const li = document.createElement('li');
+  if (cls) li.className = cls;
+  const s = document.createElement('span');
+  s.textContent = fmtT(G ? G.time : DUR);
+  li.append(s, document.createTextNode(msg));
+  const ul = $('logList');
+  ul.prepend(li);
+  while (ul.children.length > 60) ul.lastChild.remove();
+}
+function floatText(x, y, text, color) { floats.push({ x, y, text, color, t: 0 }); }
+
+/* ---------- assignment ---------- */
+function workBlock(r, type) {
+  if (r.melt && type !== 'supp') return '폭주 중 — 진압만 가능';
+  if (!r.melt && type === 'supp') return '폭주 상태가 아님';
+  if (type === 'heat' && r.T >= TMAX) return '최고 온도 590℃';
+  if (type === 'cool' && r.T <= TMIN) return '최저 온도 320℃';
+  if (type === 'press' && r.P >= PMAX) return '최고 압력 350기압';
+  if (type === 'vent' && r.P <= PMIN) return '최저 압력 70기압';
+  if (type === 'insp' && r.stab >= 100) return '안정도 최대';
+  return '';
+}
+function empBlock(w, r) {
+  if (w.state === 'work') return '작업 중';
+  if (w.fatigue >= 100) return '탈진 — 작업 불가';
+  if (r && r.busy >= 0 && r.busy !== w.i) return r.id + ' 담당 중: ' + W[r.busy].name;
+  return '';
+}
+function assign(wi, ri, type) {
+  const w = W[wi], r = R[ri];
+  const why = workBlock(r, type) || empBlock(w, r);
+  if (why) { log(w.name + ' 배정 불가 — ' + why, 'w'); sfx('err'); return false; }
+  if (w.task) { const o = R[w.task.r]; if (o.busy === wi) o.busy = -1; }
+  r.busy = wi;
+  w.task = { r: ri, type };
+  w.state = 'go';
+  route(w, r.con, r.floor);
+  log(w.name + ' → ' + r.id + ' ' + WORK[type].label + (isSpec(w, type) ? ' (전문)' : ''));
+  sfx('assign');
+  pending = null; selEmp = -1;
+  refreshAll();
+  return true;
+}
+function sendRest(wi) {
+  const w = W[wi];
+  if (w.state === 'work') { log(w.name + ' 작업 중이라 이동 불가', 'w'); sfx('err'); return; }
+  if (w.task) { const o = R[w.task.r]; if (o.busy === wi) o.busy = -1; w.task = null; }
+  w.state = 'toRest';
+  route(w, restX(wi), 1);
+  log(w.name + ' 휴게실로 이동');
+  sfx('click');
+  refreshAll();
+}
+function route(w, tx, floor) {
+  const fy = FL[floor];
+  w.path = Math.abs(w.y - fy) < 1
+    ? [{ x: tx, y: fy }]
+    : [{ x: SHAFT, y: w.y }, { x: SHAFT, y: fy }, { x: tx, y: fy }];
+}
+function goBack(w) { w.task = null; w.state = 'back'; route(w, waitX(w.i), 1); }
+
+function complete(w) {
+  const r = R[w.task.r], type = w.task.type;
+  r.busy = -1;
+  const before = obsLv(r);
+  r.works++; G.tasks++;
+  const spec = isSpec(w, type);
+  const failP = w.fatigue >= 70 ? .35 : 0;
+  w.fatigue = Math.min(100, w.fatigue + (spec ? 12 : 24));
+  let toQuiz = false;
+  if (r.melt && type !== 'supp') {
+    log(r.id + ' 폭주로 ' + WORK[type].label + ' 작업 무산', 'w');
+  } else if (Math.random() < failP) {
+    G.fails++;
+    r.stab = Math.max(0, r.stab - 12);
+    log(w.name + ' ' + r.id + ' ' + WORK[type].label + ' 실패 — 안정도 −12', 'w');
+    floatText(r.con, r.floorY - 120, '실패 · 안정도 −12', '#ff6a5c');
+    sfx('fail');
+    if (r.stab <= 0 && !r.melt) meltdown(r);
+  } else {
+    let t = '';
+    if (type === 'heat') { r.T += 30; t = '+30℃'; }
+    if (type === 'cool') { r.T -= 30; t = '−30℃'; }
+    if (type === 'press') { r.P += 40; t = '+40기압'; }
+    if (type === 'vent') { r.P -= 40; t = '−40기압'; }
+    if (type === 'insp') { r.stab = Math.min(100, r.stab + 45); t = '안정도 +45'; }
+    if (type === 'supp') { toQuiz = true; t = '진압 완료'; }
+    floatText(r.con, r.floorY - 120, t, '#ffb760');
+    if (!toQuiz) { log(w.name + ' ' + r.id + ' ' + WORK[type].label + ' 완료 (' + r.T + '℃ · ' + r.P + '기압)'); sfx('done'); }
+  }
+  const after = obsLv(r);
+  if (after > before) {
+    const msg = ['', '수득률 · 도달률', '비용 특성', '최적 조건'][after];
+    log(r.id + ' 관측 레벨 ' + after + ' — ' + msg + ' 공개', 'g');
+  }
+  if (toQuiz) openQuiz(w, r); else goBack(w);
+  refreshAll();
+}
+function meltdown(r) {
+  r.melt = true; r.stab = 0; G.melts++;
+  log(r.id + ' 「' + r.name + '」 폭주! 에너지 생산 중단', 'w');
+  floatText((r.x0 + r.x1) / 2, r.top + 140, '폭주', '#ff3b2f');
+  sfx('alarm');
+  if (r.busy >= 0 && W[r.busy].state === 'go') {
+    const w = W[r.busy];
+    log(w.name + ' ' + r.id + ' 폭주로 작업 취소, 복귀', 'w');
+    r.busy = -1; goBack(w);
+  }
+  if (pending && sel === R.indexOf(r)) pending = null;
+}
+
+/* ---------- quiz ---------- */
+function openQuiz(w, r) {
+  if (!quizBag.length) quizBag = QUIZ.map((_, i) => i).sort(() => Math.random() - .5);
+  const q = QUIZ[quizBag.pop()];
+  const opts = q.a.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - .5);
+  G.quiz = { w: w.i, r: R.indexOf(r), q, done: false };
+  $('qtag').textContent = '폭주 진압 — ' + r.id + ' 「' + r.name + '」 · 담당 ' + w.name;
+  $('qq').textContent = q.q;
+  $('qe').textContent = '';
+  $('qn').classList.add('hide');
+  const box = $('qo');
+  box.innerHTML = '';
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.textContent = o.t;
+    b.dataset.ok = o.ok ? '1' : '';
+    b.onclick = () => answer(b, o.ok);
+    box.append(b);
+  });
+  $('quiz').classList.remove('hide');
+  sfx('quiz');
+  setTimeout(() => box.firstChild && box.firstChild.focus(), 50);
+}
+function answer(btn, ok) {
+  const Q = G.quiz;
+  if (!Q || Q.done) return;
+  Q.done = true;
+  G.qAll++;
+  const w = W[Q.w], r = R[Q.r];
+  [...$('qo').children].forEach(b => { b.disabled = true; if (b.dataset.ok) b.classList.add('right'); });
+  if (ok) {
+    G.qRight++;
+    r.melt = false; r.stab = 60;
+    $('qe').textContent = '정답. ' + Q.q.e + ' — ' + r.id + ' 안정도 60으로 복구.';
+    log(r.id + ' 진압 성공 — 안정도 60', 'g');
+    sfx('right');
+  } else {
+    btn.classList.add('wrong');
+    w.fatigue = Math.min(100, w.fatigue + 30);
+    $('qe').textContent = '오답. ' + Q.q.e + ' — ' + w.name + ' 피로도 +30, ' + r.id + ' 폭주 지속.';
+    log(r.id + ' 진압 실패 — ' + w.name + ' 피로도 +30', 'w');
+    sfx('wrong');
+  }
+  $('qn').classList.remove('hide');
+  $('qn').focus();
+}
+function closeQuiz() {
+  const Q = G.quiz;
+  if (!Q || !Q.done) return;
+  goBack(W[Q.w]);
+  G.quiz = null;
+  $('quiz').classList.add('hide');
+  refreshAll();
+}
+
+/* ---------- simulation ---------- */
+function step(dt) {
+  let total = 0;
+  for (const r of R) {
+    const d = decayOf(r);
+    if (!r.melt) {
+      const e = rateOf(r).e;
+      total += e;
+      r.got += e * dt;
+      r.stab -= d * dt;
+      if (r.stab <= 0) meltdown(r);
+    }
+  }
+  G.energy = Math.max(0, G.energy + total * dt);
+  for (const w of W) {
+    if (w.path.length) move(w, dt);
+    if (!w.path.length) {
+      if (w.state === 'go') { w.state = 'work'; w.t = 0; w.dur = durOf(w, w.task.type); w.dir = R[w.task.r].side ? -1 : 1; }
+      else if (w.state === 'back') w.state = 'idle';
+      else if (w.state === 'toRest') w.state = 'rest';
+    }
+    if (w.state === 'work') { w.t += dt; if (w.t >= w.dur) complete(w); }
+    if (w.state === 'rest') w.fatigue = Math.max(0, w.fatigue - 12 * dt);
+  }
+  G.time -= dt;
+  if (G.time <= 0) { G.time = 0; finish(); }
+}
+function move(w, dt) {
+  let d = dt;
+  while (w.path.length && d > 0) {
+    const p = w.path[0], dx = p.x - w.x, dy = p.y - w.y, dist = Math.hypot(dx, dy);
+    const sp = Math.abs(dy) > Math.abs(dx) ? 280 : 210;
+    if (Math.abs(dx) > .5) w.dir = Math.sign(dx);
+    if (sp * d >= dist) { w.x = p.x; w.y = p.y; w.path.shift(); d -= dist / sp; }
+    else { w.x += dx / dist * sp * d; w.y += dy / dist * sp * d; d = 0; }
+  }
+}
+
+/* ---------- canvas ---------- */
+const cv = $('map'), cx = cv.getContext('2d');
+let cam = { s: 1, ox: 0, oy: 0, fit: 1 }, cw = 0, ch = 0, dpr = 1, userCam = false, hover = null;
+function fitCam() {
+  const s = Math.min(cw / (WW + 30), ch / (WH + 20));
+  cam = { s, fit: s, ox: (cw - WW * s) / 2, oy: (ch - WH * s) / 2 };
+}
+function resize() {
+  const b = cv.getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1;
+  cw = b.width; ch = b.height;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  if (!userCam) fitCam(); else clampCam();
+}
+const ro = new ResizeObserver(resize);
+ro.observe(cv);
+function clampCam() {
+  const mx = cw * .5, my = ch * .5;
+  cam.ox = Math.min(mx, Math.max(cw - WW * cam.s - mx, cam.ox));
+  cam.oy = Math.min(my, Math.max(ch - WH * cam.s - my, cam.oy));
+}
+const toWorld = (sx, sy) => ({ x: (sx - cam.ox) / cam.s, y: (sy - cam.oy) / cam.s });
+
+const C = { or: '#f08a24', or2: '#ffb760', red: '#e3342b', ink: '#e9e0cf', dim: '#9a9083', line: '#2c2623' };
+function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+function txt(s, x, y, size, color, align = 'left', font = 'IBM Plex Sans KR', weight = 500) {
+  cx.font = weight + ' ' + size + 'px "' + font + '", sans-serif';
+  cx.fillStyle = color; cx.textAlign = align; cx.textBaseline = 'alphabetic';
+  cx.fillText(s, x, y);
+}
+
+function drawBack(t) {
+  cx.fillStyle = '#070606'; cx.fillRect(-400, -400, WW + 800, WH + 800);
+  cx.strokeStyle = 'rgba(233,224,207,.035)'; cx.lineWidth = 1;
+  for (let x = 0; x <= WW; x += 40) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, WH); cx.stroke(); }
+  for (let y = 0; y <= WH; y += 40) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(WW, y); cx.stroke(); }
+  // pipes between floors
+  for (const fy of FL) {
+    cx.fillStyle = '#1a1513'; cx.fillRect(0, fy + 8, WW, 14);
+    cx.fillStyle = '#231c18'; cx.fillRect(0, fy + 26, WW, 6);
+    for (let x = 30; x < WW; x += 160) { cx.fillStyle = '#2e2520'; cx.fillRect(x, fy + 5, 10, 20); }
+  }
+  // shaft
+  const sx0 = SHAFT - 58, top = FL[0] - RH - 10, bot = FL[2] + 6;
+  cx.fillStyle = '#0d0b0a'; cx.fillRect(sx0, top, 116, bot - top);
+  cx.strokeStyle = '#3a2f28'; cx.lineWidth = 3; cx.strokeRect(sx0, top, 116, bot - top);
+  cx.strokeStyle = '#2b231f'; cx.lineWidth = 2;
+  for (const xx of [SHAFT - 20, SHAFT + 20]) { cx.beginPath(); cx.moveTo(xx, top); cx.lineTo(xx, bot); cx.stroke(); }
+  for (let y = top + 20; y < bot; y += 30) { cx.beginPath(); cx.moveTo(sx0 + 4, y); cx.lineTo(sx0 + 112, y); cx.strokeStyle = '#17120f'; cx.stroke(); }
+  ['B5', 'B6', 'B7'].forEach((s, i) => txt(s, SHAFT, FL[i] - RH + 34, 22, '#5d5148', 'center', 'Black Han Sans', 400));
+  // elevator car where a worker is riding
+  for (const w of W) if (w.x === SHAFT && w.path.length && Math.abs(w.path[0].x - SHAFT) < 1) {
+    cx.fillStyle = 'rgba(240,138,36,.08)'; cx.fillRect(sx0 + 6, w.y - 110, 104, 112);
+    cx.strokeStyle = '#6a4219'; cx.lineWidth = 2; cx.strokeRect(sx0 + 6, w.y - 110, 104, 112);
+  }
+  // floor slabs
+  for (const fy of FL) { cx.fillStyle = '#2a221e'; cx.fillRect(40, fy, WW - 80, 6); }
+  txt('평형 관리국 · 하버-보슈 반응 구역', 60, 34, 20, '#4f453d', 'left', 'Black Han Sans', 400);
+}
+function roomShell(x0, x1, top, floorY, title, lit = 1) {
+  const g = cx.createLinearGradient(0, top, 0, floorY);
+  g.addColorStop(0, '#191513'); g.addColorStop(1, '#0f0d0c');
+  cx.fillStyle = g; cx.fillRect(x0, top, x1 - x0, floorY - top);
+  // lamp cone
+  const lx = (x0 + x1) / 2;
+  const lg = cx.createRadialGradient(lx, top + 6, 4, lx, top + 6, 320);
+  lg.addColorStop(0, 'rgba(255,183,96,' + .1 * lit + ')'); lg.addColorStop(1, 'rgba(255,183,96,0)');
+  cx.fillStyle = lg; cx.fillRect(x0, top, x1 - x0, floorY - top);
+  cx.fillStyle = '#3a2f28'; cx.fillRect(lx - 30, top, 60, 5);
+  cx.strokeStyle = '#3a2f28'; cx.lineWidth = 3; cx.strokeRect(x0, top, x1 - x0, floorY - top);
+  // door gap toward shaft
+  const dx = x0 < SHAFT ? x1 : x0;
+  cx.fillStyle = '#0d0b0a'; cx.fillRect(dx - 3, floorY - 120, 6, 120);
+  if (title) txt(title, x0 + 18, top + 36, 26, C.ink, 'left', 'Black Han Sans', 400);
+}
+function drawReactor(r, t, i) {
+  const { x0, x1, top, floorY } = r;
+  roomShell(x0, x1, top, floorY, '', r.melt ? .4 : 1);
+  const rt = rateOf(r), lv = obsLv(r);
+  // name plate
+  txt(r.id, x0 + 18, top + 38, 30, r.melt ? '#ff6a5c' : C.or, 'left', 'Black Han Sans', 400);
+  cx.font = '400 30px "Black Han Sans"';
+  const idw = cx.measureText(r.id).width;
+  txt('「' + r.name + '」', x0 + 26 + idw, top + 36, 22, C.ink, 'left', 'IBM Plex Sans KR', 700);
+  txt('위험도 ' + r.risk, x1 - 18, top + 34, 18, r.risk === 'Ⅲ' ? '#ff6a5c' : C.or2, 'right', 'IBM Plex Sans KR', 700);
+  // stability bar
+  const bx = x0 + 18, bw = x1 - x0 - 36, by = top + 50;
+  cx.fillStyle = '#1d1816'; cx.fillRect(bx, by, bw, 14);
+  const sv = Math.max(0, r.stab) / 100;
+  cx.fillStyle = r.stab < 25 ? C.red : r.stab < 50 ? C.or : '#d8cdb8';
+  cx.fillRect(bx, by, bw * sv, 14);
+  for (let k = 1; k < 10; k++) { cx.fillStyle = '#0f0d0c'; cx.fillRect(bx + bw * k / 10 - 1, by, 2, 14); }
+  txt('안정도 ' + Math.max(0, r.stab).toFixed(0), bx, by + 34, 16, C.dim);
+  const dec = decayOf(r);
+  if (!r.melt) txt('−' + dec.toFixed(2) + '/s', bx + bw, by + 34, 16, dec > .6 ? '#ff6a5c' : C.dim, 'right');
+  // tank
+  const tx = r.tank, tw = 120, tt = top + 112, tb = floorY - 14, th = tb - tt;
+  const frac = r.melt ? 0 : Math.max(0, rt.y * rt.a);
+  cx.fillStyle = '#0a0908'; rr(tx - tw / 2, tt, tw, th, 22); cx.fill();
+  const lh = (th - 16) * Math.min(1, frac / .4);
+  if (lh > 0) {
+    const lg = cx.createLinearGradient(0, tb - lh, 0, tb);
+    lg.addColorStop(0, '#ffb760'); lg.addColorStop(.35, '#c1590f'); lg.addColorStop(1, '#4a1e05');
+    cx.fillStyle = lg; rr(tx - tw / 2 + 8, tb - 8 - lh, tw - 16, lh, 10); cx.fill();
+    cx.fillStyle = 'rgba(255,220,170,.55)';
+    for (let k = 0; k < 7; k++) {
+      const ph = (t * (.35 + k * .07) + k * .37) % 1;
+      const by2 = tb - 10 - ph * lh, bx2 = tx - 40 + ((k * 37) % 80) + Math.sin(t * 2 + k) * 4;
+      if (by2 > tb - 8 - lh) { cx.beginPath(); cx.arc(bx2, by2, 2.5 + (k % 3), 0, 7); cx.fill(); }
+    }
+  }
+  cx.strokeStyle = r.melt ? '#ff3b2f' : '#5a4a3e'; cx.lineWidth = 4; rr(tx - tw / 2, tt, tw, th, 22); cx.stroke();
+  for (let k = 0; k <= 4; k++) {
+    const yy = tb - 8 - (th - 16) * k / 4;
+    cx.fillStyle = '#5a4a3e'; cx.fillRect(tx + tw / 2 - 14, yy - 1, 10, 2);
+  }
+  txt('NH₃ ' + (frac * 100).toFixed(1) + '%', tx, tt - 8, 17, C.or2, 'center', 'IBM Plex Sans KR', 700);
+  // pipes
+  cx.strokeStyle = '#3d322b'; cx.lineWidth = 8;
+  cx.beginPath(); cx.moveTo(tx + (r.side ? tw / 2 : -tw / 2), tt + 40); cx.lineTo(r.side ? x1 : x0, tt + 40); cx.stroke();
+  // readouts
+  const rx = r.txt, ry = top + 124;
+  const hot = r.T > 470, hp = r.P > 230;
+  txt('온도', rx, ry, 17, C.dim); txt(r.T + '℃', rx + 210, ry + 2, 32, hot ? '#ff6a5c' : C.ink, 'right', 'Black Han Sans', 400);
+  txt('압력', rx, ry + 44, 17, C.dim); txt(r.P + ' atm', rx + 210, ry + 46, 32, hp ? '#ff6a5c' : C.ink, 'right', 'Black Han Sans', 400);
+  txt('에너지', rx, ry + 88, 17, C.dim);
+  const ev = r.melt ? 0 : rt.e;
+  txt(r.melt ? '정지' : sgn(ev) + '/s', rx + 210, ry + 90, 32, r.melt ? '#ff6a5c' : ev < 0 ? '#ff6a5c' : C.or2, 'right', 'Black Han Sans', 400);
+  txt('관측 Lv.' + lv + (lv >= 1 ? '  수득 ' + (rt.y * 100).toFixed(1) + '% · 도달 ' + (rt.a * 100).toFixed(0) + '%' : ''), rx, ry + 124, 15, '#8a8073');
+  // console
+  const cxp = r.con + (r.side ? -38 : 38);
+  cx.fillStyle = '#231d19'; cx.fillRect(cxp - 26, floorY - 58, 52, 58);
+  cx.fillStyle = r.busy >= 0 ? C.or : '#4a3a2c'; cx.fillRect(cxp - 18, floorY - 52, 36, 18);
+  cx.fillStyle = (t * 2 + i) % 1 > .5 ? '#ff6a5c' : '#5a1a14'; cx.fillRect(cxp - 18, floorY - 26, 8, 8);
+  // meltdown overlay
+  if (r.melt) {
+    cx.save(); cx.beginPath(); cx.rect(x0, top, x1 - x0, floorY - top); cx.clip();
+    const a = .18 + .22 * (0.5 + 0.5 * Math.sin(t * 7));
+    cx.fillStyle = 'rgba(227,52,43,' + a + ')'; cx.fillRect(x0, top, x1 - x0, floorY - top);
+    cx.save(); cx.beginPath(); cx.rect(x0, top, x1 - x0, 12); cx.clip();
+    for (let k = -2; k < 40; k++) { cx.fillStyle = k % 2 ? '#e3342b' : '#140404'; cx.beginPath(); const xx = x0 + k * 24 + (t * 40) % 48; cx.moveTo(xx, top); cx.lineTo(xx + 12, top); cx.lineTo(xx, top + 12); cx.lineTo(xx - 12, top + 12); cx.fill(); }
+    cx.restore();
+    cx.fillStyle = 'rgba(20,3,2,.82)'; cx.fillRect(x0, floorY - 50, x1 - x0, 46);
+    txt('폭주 — 진압 필요', (x0 + x1) / 2, floorY - 14, 34, 'rgba(255,240,230,' + (.65 + .35 * Math.sin(t * 7)) + ')', 'center', 'Black Han Sans', 400);
+    // warning light
+    const lx = r.side ? x1 - 40 : x0 + 40, ly = top + 86, ang = t * 6;
+    cx.fillStyle = '#ff3b2f'; cx.beginPath(); cx.arc(lx, ly, 10, 0, 7); cx.fill();
+    cx.fillStyle = 'rgba(255,59,47,.25)'; cx.beginPath(); cx.moveTo(lx, ly); cx.arc(lx, ly, 150, ang, ang + .5); cx.fill();
+    cx.restore();
+  }
+  // selection
+  const s = sel === i, h = hover === 'r' + i;
+  if (s || h) {
+    cx.strokeStyle = s ? C.or : 'rgba(240,138,36,.45)'; cx.lineWidth = s ? 4 : 2;
+    cx.strokeRect(x0 - 4, top - 4, x1 - x0 + 8, floorY - top + 8);
+    if (s) {
+      const L = 26; cx.lineWidth = 6;
+      [[x0 - 8, top - 8, 1, 1], [x1 + 8, top - 8, -1, 1], [x0 - 8, floorY + 8, 1, -1], [x1 + 8, floorY + 8, -1, -1]].forEach(([a, b, u, v]) => {
+        cx.beginPath(); cx.moveTo(a, b + v * L); cx.lineTo(a, b); cx.lineTo(a + u * L, b); cx.stroke();
+      });
+    }
+  }
+}
+function drawWait(t) {
+  const { x0, x1, floorY } = WAITROOM, top = floorY - RH;
+  roomShell(x0, x1, top, floorY, '대기실');
+  for (let k = 0; k < 6; k++) { cx.fillStyle = '#1f1a17'; cx.fillRect(x0 + 330 + k * 52, top + 60, 44, 120); cx.fillStyle = '#2c2420'; cx.fillRect(x0 + 336 + k * 52, top + 70, 6, 30); }
+  cx.fillStyle = '#2a221e'; cx.fillRect(x0 + 30, floorY - 34, 260, 10); cx.fillRect(x0 + 40, floorY - 24, 8, 24); cx.fillRect(x0 + 272, floorY - 24, 8, 24);
+  // wall clock showing time left
+  cx.fillStyle = '#0a0908'; cx.fillRect(x0 + 120, top + 58, 130, 50);
+  cx.strokeStyle = '#3a2f28'; cx.lineWidth = 2; cx.strokeRect(x0 + 120, top + 58, 130, 50);
+  txt(fmtT(G.time), x0 + 185, top + 96, 32, G.time < 30 ? '#ff6a5c' : C.or, 'center', 'Black Han Sans', 400);
+}
+function drawRest(t) {
+  const { x0, x1, floorY } = RESTROOM, top = floorY - RH;
+  roomShell(x0, x1, top, floorY, '휴게실');
+  txt('피로 회복 12/s', x0 + 140, top + 34, 16, C.dim);
+  // sofa
+  cx.fillStyle = '#3a2a22'; rr(x0 + 100, floorY - 58, 520, 40, 8); cx.fill();
+  cx.fillStyle = '#2e211b'; rr(x0 + 100, floorY - 96, 520, 44, 10); cx.fill();
+  cx.fillStyle = '#231a15'; cx.fillRect(x0 + 110, floorY - 18, 10, 18); cx.fillRect(x0 + 600, floorY - 18, 10, 18);
+  // coffee machine
+  cx.fillStyle = '#211b18'; cx.fillRect(x0 + 24, floorY - 150, 56, 150);
+  cx.fillStyle = (t % 2) > 1 ? C.or : '#6a4219'; cx.fillRect(x0 + 36, floorY - 136, 32, 10);
+  cx.fillStyle = 'rgba(233,224,207,.12)';
+  for (let k = 0; k < 3; k++) { const p = (t * .5 + k / 3) % 1; cx.beginPath(); cx.arc(x0 + 52 + Math.sin(t * 2 + k) * 4, floorY - 70 - p * 50, 4 + p * 6, 0, 7); cx.fill(); }
+  // window poster
+  cx.fillStyle = '#100d0c'; cx.fillRect(x0 + 380, top + 54, 220, 90);
+  cx.strokeStyle = '#3a2f28'; cx.strokeRect(x0 + 380, top + 54, 220, 90);
+  txt('N₂ + 3H₂ ⇌ 2NH₃', x0 + 490, top + 106, 22, '#6a5c50', 'center', 'IBM Plex Sans KR', 700);
+}
+function eligible(w) {
+  if (!pending) return false;
+  return !empBlock(w, R[pending.r]);
+}
+function drawWorker(w, t) {
+  const x = w.x, y = w.y, moving = w.path.length > 0, d = w.dir || 1;
+  const sit = w.state === 'rest' && !moving;
+  const ph = moving ? Math.sin(t * 13 + w.i * 2) : 0;
+  cx.fillStyle = 'rgba(0,0,0,.55)'; cx.beginPath(); cx.ellipse(x, y, 20, 5, 0, 0, 7); cx.fill();
+  if (selEmp === w.i) { cx.strokeStyle = C.or; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(x, y, 30, 9, 0, 0, 7); cx.stroke(); }
+  else if (eligible(w)) { cx.strokeStyle = 'rgba(240,138,36,' + (.45 + .4 * Math.sin(t * 6)) + ')'; cx.lineWidth = 2; cx.setLineDash([6, 5]); cx.beginPath(); cx.ellipse(x, y, 30, 9, 0, 0, 7); cx.stroke(); cx.setLineDash([]); }
+  const by = sit ? y - 22 : y;
+  cx.strokeStyle = '#151210'; cx.lineWidth = 7; cx.lineCap = 'round';
+  if (sit) {
+    cx.beginPath(); cx.moveTo(x - 4, by - 30); cx.lineTo(x + 16 * d, by - 30); cx.lineTo(x + 18 * d, y - 2); cx.stroke();
+    cx.beginPath(); cx.moveTo(x + 4, by - 30); cx.lineTo(x + 22 * d, by - 28); cx.lineTo(x + 26 * d, y - 2); cx.stroke();
+  } else {
+    cx.beginPath(); cx.moveTo(x - 4, by - 32); cx.lineTo(x - 4 + ph * 9, y - 2); cx.stroke();
+    cx.beginPath(); cx.moveTo(x + 4, by - 32); cx.lineTo(x + 4 - ph * 9, y - 2); cx.stroke();
+  }
+  // body
+  cx.fillStyle = w.suit; rr(x - 13, by - 72, 26, 42, 7); cx.fill();
+  cx.fillStyle = '#e9e0cf'; cx.beginPath(); cx.moveTo(x - 6, by - 72); cx.lineTo(x + 6, by - 72); cx.lineTo(x, by - 62); cx.fill();
+  cx.strokeStyle = C.or; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, by - 64); cx.lineTo(x, by - 48); cx.stroke();
+  // arm
+  cx.strokeStyle = w.suit; cx.lineWidth = 6;
+  const working = w.state === 'work';
+  const reach = working ? 14 + Math.sin(t * 10) * 5 : 4 + ph * 4;
+  cx.beginPath(); cx.moveTo(x + 6 * d, by - 66); cx.lineTo(x + reach * d, by - (working ? 56 : 42)); cx.stroke();
+  // head
+  cx.fillStyle = w.skin; cx.beginPath(); cx.arc(x, by - 86, 12, 0, 7); cx.fill();
+  cx.fillStyle = w.hair; cx.beginPath(); cx.arc(x, by - 89, 12.5, Math.PI * 1.02, Math.PI * 1.98); cx.fill();
+  cx.fillRect(x - 12.5 * d - (d < 0 ? 0 : 0), by - 92, 5 * d, 10);
+  cx.fillStyle = '#151210'; cx.fillRect(x + 5 * d - 1, by - 87, 2.5, 3);
+  if (w.fatigue >= 70) { cx.fillStyle = '#8ec0ff'; cx.beginPath(); cx.arc(x - 12 * d, by - 82 + (t * 20 % 6), 2.5, 0, 7); cx.fill(); }
+  // nameplate
+  const ny = by - 112;
+  cx.font = '700 15px "IBM Plex Sans KR"';
+  const nw = cx.measureText(w.name).width + 14;
+  cx.fillStyle = 'rgba(8,7,6,.85)'; cx.fillRect(x - nw / 2, ny - 15, nw, 21);
+  cx.fillStyle = w.fatigue >= 70 ? '#ff6a5c' : '#e9e0cf'; cx.textAlign = 'center'; cx.fillText(w.name, x, ny + 1);
+  cx.fillStyle = '#2b2522'; cx.fillRect(x - nw / 2, ny + 6, nw, 3);
+  cx.fillStyle = w.fatigue >= 70 ? C.red : '#b9ad98'; cx.fillRect(x - nw / 2, ny + 6, nw * w.fatigue / 100, 3);
+  if (working) {
+    const p = Math.min(1, w.t / w.dur);
+    cx.fillStyle = '#1d1816'; cx.fillRect(x - 32, ny - 30, 64, 9);
+    cx.fillStyle = C.or; cx.fillRect(x - 32, ny - 30, 64 * p, 9);
+    txt(WORK[w.task.type].label, x, ny - 36, 14, C.or2, 'center', 'IBM Plex Sans KR', 700);
+  } else if (sit) {
+    txt('z', x + 18, ny - 6 - (t * 8 % 10), 16, C.dim, 'left', 'IBM Plex Sans KR', 700);
+  } else if (w.state === 'go') {
+    txt('→ ' + R[w.task.r].id, x, ny - 22, 13, C.or2, 'center', 'IBM Plex Sans KR', 700);
+  }
+}
+function draw(t) {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, cw, ch);
+  cx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy);
+  drawBack(t);
+  drawWait(t); drawRest(t);
+  R.forEach((r, i) => drawReactor(r, t, i));
+  [...W].sort((a, b) => (b.state === 'rest') - (a.state === 'rest')).forEach(w => drawWorker(w, t));
+  for (const f of floats) {
+    txt(f.text, f.x, f.y - f.t * 40, 22, f.color, 'center', 'Black Han Sans', 400);
+  }
+  if (meltCount()) {
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const a = .12 + .1 * Math.sin(t * 7);
+    const g = cx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * .35, cw / 2, ch / 2, Math.max(cw, ch) * .75);
+    g.addColorStop(0, 'rgba(227,52,43,0)'); g.addColorStop(1, 'rgba(227,52,43,' + a + ')');
+    cx.fillStyle = g; cx.fillRect(0, 0, cw, ch);
+  }
+}
+
+/* ---------- map input ---------- */
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  audioInit(); bgmTry();
+  if (e.button === 2) return;
+  drag = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy, moved: false };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  const b = cv.getBoundingClientRect();
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 6) { drag.moved = true; cv.classList.add('drag'); }
+    if (drag.moved) { cam.ox = drag.ox + dx; cam.oy = drag.oy + dy; userCam = true; clampCam(); }
+  } else {
+    const h = hitTest(toWorld(e.clientX - b.left, e.clientY - b.top));
+    hover = h; cv.style.cursor = h ? 'pointer' : 'grab';
+  }
+});
+cv.addEventListener('pointerup', e => {
+  const b = cv.getBoundingClientRect();
+  if (drag && !drag.moved) onMapClick(hitTest(toWorld(e.clientX - b.left, e.clientY - b.top)));
+  drag = null; cv.classList.remove('drag');
+});
+cv.addEventListener('pointercancel', () => { drag = null; cv.classList.remove('drag'); });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const b = cv.getBoundingClientRect(), sx = e.clientX - b.left, sy = e.clientY - b.top;
+  const wpt = toWorld(sx, sy);
+  const ns = Math.min(cam.fit * 2.6, Math.max(cam.fit * .9, cam.s * Math.exp(-e.deltaY * .0015)));
+  cam.s = ns; cam.ox = sx - wpt.x * ns; cam.oy = sy - wpt.y * ns; userCam = true; clampCam();
+}, { passive: false });
+cv.addEventListener('dblclick', () => { userCam = false; fitCam(); });
+function hitTest(p) {
+  for (const w of [...W].reverse()) {
+    const sit = w.state === 'rest' && !w.path.length;
+    if (Math.abs(p.x - w.x) < 22 && p.y < w.y + 6 && p.y > w.y - (sit ? 120 : 125)) return 'w' + w.i;
+  }
+  for (let i = 0; i < R.length; i++) { const r = R[i]; if (p.x >= r.x0 && p.x <= r.x1 && p.y >= r.top && p.y <= r.floorY) return 'r' + i; }
+  return null;
+}
+function onMapClick(h) {
+  if (!h) { if (selEmp >= 0) { selEmp = -1; refreshAll(); } return; }
+  const n = +h.slice(1);
+  if (h[0] === 'r') selectReactor(n);
+  else onEmp(n);
+}
+function selectReactor(i) {
+  if (sel !== i) pending = null;
+  sel = i; sfx('click'); refreshAll();
+}
+function onEmp(i) {
+  if (G.over || G.quiz) return;
+  if (pending) {
+    const why = empBlock(W[i], R[pending.r]);
+    if (why) { log(W[i].name + ' 배정 불가 — ' + why, 'w'); sfx('err'); return; }
+    assign(i, pending.r, pending.type);
+    return;
+  }
+  selEmp = selEmp === i ? -1 : i;
+  sfx('click');
+  refreshAll();
+}
+function onWork(type) {
+  if (G.over || G.quiz) return;
+  const r = R[sel];
+  const why = workBlock(r, type);
+  if (why) { sfx('err'); return; }
+  if (selEmp >= 0) { assign(selEmp, sel, type); return; }
+  pending = pending && pending.type === type ? null : { r: sel, type };
+  sfx('click');
+  refreshAll();
+}
+function cancel() { if (pending || selEmp >= 0) { pending = null; selEmp = -1; refreshAll(); } }
+
+/* ---------- side panel ---------- */
+const worksBox = $('works');
+WORKKEYS.forEach(k => {
+  const b = document.createElement('button');
+  b.id = 'w_' + k;
+  if (k === 'supp') b.className = 'sup';
+  b.innerHTML = '<b></b><small></small>';
+  b.querySelector('b').textContent = WORK[k].label;
+  b.querySelector('small').textContent = WORK[k].sub + ' · 전문 ' + SPEC[WORK[k].spec];
+  b.onclick = () => onWork(k);
+  worksBox.append(b);
+});
+const avatar = d => '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="10" y="28" width="24" height="18" rx="5" fill="' + d.suit + '"/><path d="M18 28h8l-4 7z" fill="#e9e0cf"/><circle cx="22" cy="19" r="9" fill="' + d.skin + '"/><path d="M12.6 17a9.4 9.4 0 0 1 18.8 0z" fill="' + d.hair + '"/></svg>';
+$('emps').innerHTML = EMPDEF.map((d, i) =>
+  '<div class="emp" id="e' + i + '" data-i="' + i + '">' + avatar(d) +
+  '<div><div class="en"><b>' + d.name + '</b><span class="spec">전문: ' + SPEC[d.spec] + '</span></div><div class="fb"><i></i></div><div class="est"></div></div>' +
+  '<div class="eact"><span class="ch"></span><button class="rb" data-i="' + i + '">휴게실</button></div></div>').join('');
+$('emps').addEventListener('click', e => {
+  const rb = e.target.closest('.rb');
+  if (rb) { e.stopPropagation(); if (!G.over && !G.quiz) sendRest(+rb.dataset.i); return; }
+  const row = e.target.closest('.emp');
+  if (row) onEmp(+row.dataset.i);
+});
+function stateText(w) {
+  const tk = w.task ? R[w.task.r].id + ' ' + WORK[w.task.type].label : '';
+  return {
+    idle: '대기실 대기', go: '이동 → ' + tk, work: tk + ' 작업 중 ' + Math.floor(Math.min(1, w.t / w.dur) * 100) + '%',
+    back: '대기실로 복귀 중', toRest: '휴게실로 이동', rest: w.fatigue > 0 ? '휴식 중 (−12/s)' : '휴식 완료'
+  }[w.state];
+}
+function refreshPanel() {
+  const r = R[sel], rt = rateOf(r), lv = obsLv(r);
+  $('rId').textContent = r.id;
+  $('rName').textContent = '「' + r.name + '」';
+  $('rNote').textContent = lv >= 2 ? r.note : '세부 특성 미관측';
+  const rk = $('rRisk'); rk.textContent = '위험도 ' + r.risk; rk.className = 'risk' + (r.risk === 'Ⅲ' ? ' r3' : '');
+  const frac = r.melt ? 0 : Math.max(0, rt.y * rt.a);
+  $('rLiq').style.height = Math.min(100, frac / .4 * 100) + '%';
+  $('rLiqT').textContent = (frac * 100).toFixed(1) + '%';
+  $('rT').textContent = r.T + '℃'; $('rT').className = 'bv' + (r.T > 470 ? ' neg' : '');
+  $('rP').textContent = r.P + ' atm'; $('rP').className = 'bv' + (r.P > 230 ? ' neg' : '');
+  const e = r.melt ? 0 : rt.e;
+  $('rE').textContent = r.melt ? '정지' : sgn(e) + '/s'; $('rE').className = 'bv ' + (r.melt || e < 0 ? 'neg' : 'pos');
+  const lock = el => { el.textContent = '관측 필요'; el.className = 'lock'; };
+  if (lv >= 1) { $('rY').textContent = (rt.y * 100).toFixed(1) + '%'; $('rY').className = ''; $('rA').textContent = (rt.a * 100).toFixed(1) + '%'; $('rA').className = ''; } else { lock($('rY')); lock($('rA')); }
+  if (lv >= 2) { $('rC').textContent = 'c=' + r.c + ' → −' + (r.c * r.P).toFixed(1) + '/s'; $('rC').className = 'neg'; } else lock($('rC'));
+  const dec = decayOf(r);
+  $('rS').textContent = r.melt ? '폭주' : r.stab.toFixed(0) + ' (−' + dec.toFixed(2) + '/s)';
+  $('rS').className = r.melt || r.stab < 25 ? 'neg' : '';
+  $('rSfill').style.width = Math.max(0, r.stab) + '%';
+  $('rSbar').className = 'sbar' + (r.stab < 25 ? ' bad' : r.stab < 50 ? ' warn' : '');
+  [1, 2, 3].forEach(k => $('pip' + k).className = 'pip' + (lv >= k ? ' f' : ''));
+  const next = [1, 3, 6].find(n => r.works < n);
+  $('obsTxt').textContent = 'Lv.' + lv + ' · 작업 ' + r.works + '회' + (next ? ' · 다음 공개까지 ' + (next - r.works) + '회' : ' · 전부 공개');
+  const op = optim[sel], ob = $('opt');
+  if (lv >= 3) { ob.classList.remove('hide'); ob.innerHTML = '최적 조건 <b>' + op.T + '℃ · ' + op.P + ' atm</b> → <b>' + sgn(op.e) + '/s</b>'; }
+  else ob.classList.add('hide');
+  WORKKEYS.forEach(k => {
+    const b = $('w_' + k), why = workBlock(r, k);
+    b.disabled = !!why || G.over;
+    b.title = why || WORK[k].label;
+    b.classList.toggle('pend', !!pending && pending.type === k);
+  });
+  const pe = $('pend'), pt = $('pendTag');
+  if (pending) {
+    const s = r.id + ' ' + WORK[pending.type].label + ' — 직원을 선택하십시오 (Esc 취소)';
+    pe.textContent = s; pt.textContent = s; pt.classList.remove('hide');
+  } else {
+    pe.textContent = r.busy >= 0 ? W[r.busy].name + ' 담당 중' : selEmp >= 0 ? W[selEmp].name + ' 선택됨 — 작업 버튼을 누르면 바로 배정' : '';
+    pt.classList.toggle('hide', selEmp < 0);
+    if (selEmp >= 0) pt.textContent = W[selEmp].name + ' 선택됨 — 반응기와 작업을 고르십시오';
+  }
+}
+function refreshEmps() {
+  W.forEach(w => {
+    const row = $('e' + w.i);
+    row.querySelector('.fb i').style.width = w.fatigue + '%';
+    row.querySelector('.fb').className = 'fb' + (w.fatigue >= 70 ? ' hi' : '');
+    row.querySelector('.est').textContent = stateText(w) + ' · 피로 ' + Math.round(w.fatigue);
+    const ch = row.querySelector('.ch');
+    let cls = 'emp';
+    if (selEmp === w.i) cls += ' sel';
+    if (pending) {
+      const why = empBlock(w, R[pending.r]);
+      if (why) { cls += ' no'; ch.textContent = why.length > 10 ? why.slice(0, 9) + '…' : why; ch.className = 'ch bad'; }
+      else { cls += ' elig'; ch.textContent = durOf(w, pending.type) + '초 · 성공 ' + (w.fatigue >= 70 ? 65 : 100) + '%'; ch.className = 'ch' + (w.fatigue >= 70 ? ' bad' : ''); }
+    } else { ch.textContent = w.fatigue >= 100 ? '탈진' : ''; ch.className = 'ch bad'; }
+    row.className = cls;
+    const rb = row.querySelector('.rb');
+    rb.disabled = w.state === 'work' || w.state === 'rest' || w.state === 'toRest' || G.over;
+  });
+}
+function refreshAll() { refreshPanel(); refreshEmps(); }
+
+/* ---------- HUD & controls ---------- */
+function hud() {
+  const tl = $('tLeft'); tl.textContent = fmtT(G.time); tl.classList.toggle('low', G.time <= 30 && !G.over);
+  const tot = R.reduce((s, r) => s + (r.melt ? 0 : rateOf(r).e), 0);
+  const er = $('eRate'); er.textContent = sgn(tot); er.style.color = tot < 0 ? '#ff6a5c' : '#ffb760';
+  $('eTot').textContent = Math.floor(G.energy).toLocaleString();
+  const p = G.energy / QUOTA;
+  $('ePct').textContent = Math.floor(p * 100) + '%';
+  $('qfill').style.width = Math.min(100, p * 100) + '%';
+  $('qbar').classList.toggle('done', p >= 1);
+}
+function setPause(v) {
+  G.paused = v;
+  $('bPause').classList.toggle('on', v);
+  $('bPause').textContent = v ? '▶ 재개' : 'Ⅱ 정지';
+  $('pauseTag').classList.toggle('hide', !v);
+  $('mapwrap').classList.toggle('paused', v);
+}
+function setSpeed(s) { G.speed = s; [1, 2, 3].forEach(k => $('bS' + k).classList.toggle('on', k === s)); }
+$('bPause').onclick = () => { if (!G.over) { setPause(!G.paused); sfx('click'); } };
+[1, 2, 3].forEach(k => $('bS' + k).onclick = () => { setSpeed(k); setPause(false); sfx('click'); });
+document.addEventListener('keydown', e => {
+  if (!started || G.over) return;
+  if (G.quiz) {
+    if ((e.key === 'Enter' || e.key === ' ') && G.quiz.done && document.activeElement !== $('qn')) { e.preventDefault(); closeQuiz(); }
+    return;
+  }
+  if (e.code === 'Space') { e.preventDefault(); setPause(!G.paused); }
+  else if (e.key === '1' || e.key === '2' || e.key === '3') { setSpeed(+e.key); setPause(false); }
+  else if (e.key === 'Escape') cancel();
+});
+$('qn').onclick = closeQuiz;
+
+/* ---------- end ---------- */
+function finish() {
+  if (G.over) return;
+  G.over = true; pending = null; selEmp = -1;
+  setSiren(false);
+  const pct = G.energy / THEOMAX;
+  const grade = pct >= .75 ? 'S' : pct >= .62 ? 'A' : pct >= .48 ? 'B' : pct >= .30 ? 'C' : 'D';
+  $('gGrade').textContent = grade;
+  $('gTitle').textContent = G.energy >= QUOTA ? '할당량 달성' : '할당량 미달';
+  $('gSub').textContent = '수집 에너지 ' + Math.floor(G.energy).toLocaleString() + ' / 6000 · 이론상 최대 ' + Math.round(THEOMAX).toLocaleString() + ' 대비 ' + (pct * 100).toFixed(1) + '%';
+  $('gRows').innerHTML = R.map((r, i) => {
+    const e = rateOf(r).e, o = optim[i];
+    return '<tr><td>' + r.id + ' 「' + r.name + '」</td><td>' + r.T + '℃ · ' + r.P + ' atm<br>' + (r.melt ? '폭주' : sgn(e) + '/s') + '</td><td><b>' + o.T + '℃ · ' + o.P + ' atm</b><br>' + sgn(o.e) + '/s</td><td>' + Math.round(r.got).toLocaleString() + '</td></tr>';
+  }).join('');
+  $('gStats').innerHTML = [['작업', G.tasks], ['실패', G.fails], ['폭주', G.melts], ['퀴즈 정답', G.qRight + ' / ' + G.qAll]]
+    .map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('');
+  $('end').classList.remove('hide');
+  log('업무 종료. 등급 ' + grade, 'g');
+  sfx('SAB'.includes(grade) ? 'right' : 'wrong');
+  refreshAll();
+}
+$('bAgain').onclick = () => { $('end').classList.add('hide'); reset(); refreshAll(); };
+$('bStart').onclick = () => { audioInit(); bgmTry(); $('start').classList.add('hide'); started = true; reset(); refreshAll(); };
+
+/* ---------- sound ---------- */
+const S = { ctx: null, on: true };
+function audioInit() {
+  if (S.ctx) { if (S.ctx.state === 'suspended') S.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ctx = S.ctx = new AC();
+  S.master = ctx.createGain(); S.master.gain.value = S.on ? .9 : 0; S.master.connect(ctx.destination);
+  const dl = ctx.createDelay(2); dl.delayTime.value = .43;
+  const fb = ctx.createGain(); fb.gain.value = .45;
+  const dlf = ctx.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 1800;
+  const wet = ctx.createGain(); wet.gain.value = .55;
+  dl.connect(dlf); dlf.connect(fb); fb.connect(dl); dlf.connect(wet); wet.connect(S.master);
+  S.amb = ctx.createGain(); S.amb.gain.value = 1; S.amb.connect(S.master); S.amb.connect(dl);
+  S.fx = ctx.createGain(); S.fx.gain.value = .8; S.fx.connect(S.master); S.fx.connect(dl);
+  // drone
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 190; f.Q.value = 5;
+  [[55, 'sawtooth', .5], [55.35, 'sawtooth', .5], [27.5, 'sine', 1.2], [82.4, 'triangle', .22]].forEach(([fr, ty, g]) => {
+    const o = ctx.createOscillator(); o.type = ty; o.frequency.value = fr;
+    const gg = ctx.createGain(); gg.gain.value = g; o.connect(gg); gg.connect(f); o.start();
+  });
+  const lfo = ctx.createOscillator(); lfo.frequency.value = .05;
+  const lg = ctx.createGain(); lg.gain.value = 90; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+  S.drone = ctx.createGain(); S.drone.gain.value = 0;
+  f.connect(S.drone); S.drone.connect(S.amb);
+  S.drone.gain.linearRampToValueAtTime(.12, ctx.currentTime + 5);
+  // siren
+  const so = ctx.createOscillator(); so.type = 'sawtooth'; so.frequency.value = 680;
+  const sl = ctx.createOscillator(); sl.frequency.value = .75;
+  const slg = ctx.createGain(); slg.gain.value = 230; sl.connect(slg); slg.connect(so.frequency);
+  const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 1500;
+  S.siren = ctx.createGain(); S.siren.gain.value = 0;
+  so.connect(sf); sf.connect(S.siren); S.siren.connect(S.master); so.start(); sl.start();
+  const ringLoop = () => { bell(); setTimeout(ringLoop, 6000 + Math.random() * 9000); };
+  setTimeout(ringLoop, 2500);
+  duckDrone();
+}
+function bell() {
+  if (!S.ctx || !S.on) return;
+  const ctx = S.ctx, t = ctx.currentTime;
+  const base = [130.8, 155.6, 174.6, 196, 233.1][Math.random() * 5 | 0];
+  [[1, .16, 5], [2.76, .07, 3.2], [5.4, .035, 2], [8.93, .018, 1.2]].forEach(([m, g, d]) => {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = base * m;
+    const gg = ctx.createGain();
+    gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(g, t + .008); gg.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(gg); gg.connect(S.amb); o.start(t); o.stop(t + d + .1);
+  });
+}
+function tone(freq, dur, type = 'sine', gain = .15, slide = 0, delay = 0) {
+  const ctx = S.ctx, t = ctx.currentTime + delay;
+  const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(S.fx); o.start(t); o.stop(t + dur + .05);
+}
+function sfx(k) {
+  if (!S.ctx || !S.on) return;
+  if (k === 'click') tone(1200, .05, 'square', .03);
+  if (k === 'assign') { tone(660, .08, 'triangle', .1); tone(990, .1, 'triangle', .08, 0, .07); }
+  if (k === 'done') tone(880, .3, 'sine', .1);
+  if (k === 'fail') tone(160, .35, 'sawtooth', .1, .6);
+  if (k === 'err') tone(120, .12, 'square', .06);
+  if (k === 'alarm') { tone(440, .5, 'sawtooth', .12, 1.5); tone(440, .5, 'sawtooth', .12, 1.5, .55); }
+  if (k === 'quiz') { tone(523, .2, 'triangle', .1); tone(392, .4, 'triangle', .1, 0, .2); }
+  if (k === 'right') { [523, 659, 784].forEach((f, i) => tone(f, .5, 'sine', .1, 0, i * .09)); }
+  if (k === 'wrong') { tone(220, .45, 'sawtooth', .1, .7); }
+}
+function setSiren(on) {
+  if (!S.ctx) return;
+  S.siren.gain.setTargetAtTime(on && S.on ? .045 : 0, S.ctx.currentTime, .15);
+}
+function duckDrone() { if (S.ctx) S.drone.gain.setTargetAtTime(bgmPlaying() ? .05 : .12, S.ctx.currentTime, 1); }
+$('bSnd').onclick = () => {
+  S.on = !S.on;
+  audioInit();
+  if (S.master) S.master.gain.setTargetAtTime(S.on ? .9 : 0, S.ctx.currentTime, .05);
+  bgm.muted = !S.on;
+  $('bSnd').classList.toggle('on', S.on);
+  $('bSnd').textContent = S.on ? '사운드 켜짐' : '사운드 꺼짐';
+};
+
+/* ---------- BGM ---------- */
+const bgm = new Audio();
+bgm.loop = true; bgm.volume = .5; bgm.preload = 'auto';
+let bgmOn = true, bgmSrc = '', bgmName = '';
+const bgmPlaying = () => !!bgmSrc && bgmOn && !bgm.paused;
+function bgmTry() {
+  if (!bgmSrc || !bgmOn || !bgm.paused) return;
+  const p = bgm.play();
+  if (p) p.then(duckDrone).catch(() => {});
+}
+function setBgm(src, name, persisted) {
+  if (bgmSrc && bgmSrc.startsWith('blob:')) URL.revokeObjectURL(bgmSrc);
+  bgmSrc = src; bgmName = name;
+  bgm.src = src;
+  $('bBgmT').classList.remove('hide');
+  $('bgmLine').textContent = 'BGM: ' + name + (persisted ? ' (이 브라우저에 저장됨 · 매번 자동 재생)' : '');
+  $('bBgm').textContent = 'BGM 변경'; $('bBgm2').textContent = 'BGM 변경';
+  if (S.ctx) bgmTry();
+}
+function idb() {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open('pyeonghyeong-gwanriguk', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('kv');
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function idbDo(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('kv', mode), q = fn(tx.objectStore('kv'));
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function bgmBoot() {
+  try {
+    const rec = await idbDo('readonly', s => s.get('bgm'));
+    if (rec && rec.blob) { setBgm(URL.createObjectURL(rec.blob), rec.name, true); return; }
+  } catch (e) {}
+  if (EMBED_BGM) { setBgm(EMBED_BGM, '내장 BGM'); return; }
+  const probe = new Audio();
+  probe.preload = 'metadata';
+  probe.onloadedmetadata = () => { if (!bgmSrc) setBgm('bgm.mp3', 'bgm.mp3 (같은 폴더)'); };
+  probe.onerror = () => {};
+  probe.src = 'bgm.mp3';
+}
+const pickBgm = () => { audioInit(); $('fBgm').click(); };
+$('bBgm').onclick = pickBgm; $('bBgm2').onclick = pickBgm;
+$('fBgm').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  let saved = false;
+  try { await idbDo('readwrite', s => s.put({ blob: f, name: f.name }, 'bgm')); saved = true; } catch (err) {}
+  bgmOn = true; $('bBgmT').textContent = 'BGM 켜짐'; $('bBgmT').classList.add('on');
+  bgm.pause();
+  setBgm(URL.createObjectURL(f), f.name, saved);
+  bgmTry();
+  e.target.value = '';
+};
+$('bBgmT').classList.add('on');
+$('bBgmT').onclick = () => {
+  bgmOn = !bgmOn;
+  $('bBgmT').textContent = bgmOn ? 'BGM 켜짐' : 'BGM 꺼짐';
+  $('bBgmT').classList.toggle('on', bgmOn);
+  if (bgmOn) bgmTry(); else bgm.pause();
+  setTimeout(duckDrone, 50);
+};
+bgm.addEventListener('play', duckDrone);
+document.addEventListener('pointerdown', () => { audioInit(); bgmTry(); }, { once: true });
+
+/* ---------- loop ---------- */
+reset();
+started = false;
+refreshAll();
+bgmBoot();
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const real = Math.min(.1, (now - last) / 1000);
+  last = now;
+  const t = now / 1000;
+  if (started && !G.over && !G.paused && !G.quiz) {
+    let dt = real * G.speed;
+    while (dt > 0 && !G.over && !G.quiz) { const h = Math.min(dt, .05); step(h); dt -= h; }
+  }
+  floats.forEach(f => f.t += real);
+  floats = floats.filter(f => f.t < 1.6);
+  setSiren(started && !G.over && !G.quiz && meltCount() > 0);
+  draw(t);
+  hud();
+  acc += real;
+  if (acc > .1) { acc = 0; refreshAll(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

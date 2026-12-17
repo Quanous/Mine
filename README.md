@@ -35,3 +35,13 @@ PowerShell(윈도우 키 → `powershell` 검색)에 아래 한 줄을 붙여넣
 - 고해상도(DPI) 대응 매니페스트, 사진은 고품질로 축소/회전 보정 후 저장
 - `main` 에 푸시하면 GitHub Actions 가 `HD.exe` 를 빌드해서 Releases 에 올려요
 - `HD.exe --demo --shots <폴더>` : 화면을 PNG 로 저장 (CI 에서 UI 확인용)
+
+---
+
+# 평형 관리국 (`equilibrium/index.html`)
+
+하버-보슈 공정(N₂ + 3H₂ ⇌ 2NH₃)을 주제로 한 브라우저 시설 관리 게임. `equilibrium/index.html`을 브라우저로 열면 바로 실행된다.
+
+- 반응기 클릭 → 작업 선택 → 직원 선택 (직원을 먼저 고르고 작업 버튼을 눌러도 된다)
+- `Space` 일시정지(정지 중에도 배정 가능), `1` `2` `3` 진행 속도, `Esc`/우클릭 취소, 지도 드래그·휠 확대, 더블클릭으로 화면 맞춤
+- BGM: 상단 **BGM 불러오기**로 고른 파일은 브라우저에 저장되어 다음부터 자동 반복 재생된다. `index.html`과 같은 폴더에 `bgm.mp3`를 두어도 자동으로 재생된다 (`bgm.mp3`는 `.gitignore`에 포함).
