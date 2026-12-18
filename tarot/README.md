@@ -20,3 +20,11 @@
 | `app.js` | 배열, 뽑기, 뒤집기, 해석, 기록 |
 
 빌드 과정은 없어요. 로컬에서 볼 때는 `index.html` 을 더블클릭하거나 `python3 -m http.server` 로 띄우면 돼요.
+
+## GPT로 쓰기 (아스트라)
+
+`gpt/` 폴더에 ChatGPT 맞춤 GPT용 파일이 있어요.
+
+- `gpt/astra-instructions.md`: GPT 빌더의 **Instructions** 칸에 그대로 붙여 넣기 (약 6,400자, 제한 8,000자)
+- `gpt/astra-cards.md`: **Knowledge**에 업로드하기 (배열, 78장 해석, 수트 테마. 웹앱 `cards.js`에서 생성)
+- **Capabilities**에서 **Code Interpreter**를 켜야 카드를 무작위로 뽑을 수 있어요.
