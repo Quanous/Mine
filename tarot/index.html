@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>타로 리딩</title>
-<meta name="claude:search" content="한국어 타로카드 점 웹앱. 질문을 적고 원카드, 과거·현재·미래, 관계, 선택의 갈림길, 켈틱 크로스 중 배열을 고른 뒤 부채꼴로 펼쳐진 78장 덱에서 카드를 골라 뒤집으면 자리별 해석과 종합 풀이가 나옵니다. 짙은 와인색 테이블보 위에 상아색 카드가 놓인 모습이며, 지난 리딩 기록과 결과 복사를 지원합니다.">
+<meta name="claude:search" content="한국어 타로카드 점 웹앱. 질문을 적고 원카드, 과거·현재·미래, 관계, 선택의 갈림길, 켈틱 크로스 중 배열을 고른 뒤 부채꼴로 펼쳐진 78장 덱에서 카드를 고르면 어두운 화면에서 빛과 불꽃이 터지는 뽑기 연출로 카드가 공개되고, 자리별 해석과 종합 풀이, Claude가 써 주는 자세한 풀이가 나옵니다. 짙은 와인색 테이블보 위에 상아색 카드가 놓인 모습이며, 지난 리딩 기록과 결과 복사를 지원합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
@@ -38,8 +38,8 @@
       <p id="status" class="status" aria-live="polite"></p>
       <div class="actions">
         <button id="shuffle" class="btn ghost" type="button">섞기</button>
-        <button id="auto" class="btn" type="button">자동으로 뽑기</button>
-        <button id="flipall" class="btn" type="button">모두 뒤집기</button>
+        <button id="auto" class="btn" type="button">자동으로 고르기</button>
+        <button id="reveal" class="btn" type="button">카드 공개</button>
         <button id="copy" class="btn" type="button">결과 복사</button>
         <button id="again" class="btn ghost" type="button">새로 뽑기</button>
       </div>
@@ -54,6 +54,18 @@
       </div>
       <div id="sum" class="sum"></div>
       <ol id="list" class="list"></ol>
+      <section id="ai" class="ai" aria-labelledby="aih" hidden>
+        <div class="aihead">
+          <h3 id="aih">Claude의 자세한 풀이</h3>
+          <button id="aiGo" class="btn dark" type="button">자세한 풀이 받기</button>
+        </div>
+        <p id="aiNote" class="hint">카드를 모두 공개하면 질문과 카드 배치를 엮어서 자리마다 깊이 있게 풀어 드려요.</p>
+        <div id="aiOut" class="aiout" aria-live="polite"></div>
+        <form id="aiAsk" class="aiask" hidden>
+          <label for="aiQ">이 리딩에 대해 더 묻기</label>
+          <div><input id="aiQ" type="text" maxlength="200" placeholder="예: 그럼 언제쯤 움직이는 게 좋을까요?"><button class="btn dark" type="submit">묻기</button></div>
+        </form>
+      </section>
       <div id="copybox" class="copybox" hidden>
         <p>복사가 막혀 있어요. 아래 글을 직접 선택해 복사하세요.</p>
         <textarea id="copytext" readonly rows="8"></textarea>
@@ -72,6 +84,17 @@
     </div>
   </section>
 </main>
+
+<div id="ex" class="ex" hidden>
+  <div class="rays" aria-hidden="true"></div>
+  <p id="exTitle" class="ex-title"></p>
+  <div id="exGrid" class="ex-grid"></div>
+  <div id="exSolo" class="ex-solo" hidden></div>
+  <div class="ex-bar">
+    <button id="exSkip" class="btn ghost" type="button">건너뛰기</button>
+    <button id="exOk" class="btn" type="button" hidden>확인</button>
+  </div>
+</div>
 
 <div id="toast" class="toast" role="status"></div>
 
