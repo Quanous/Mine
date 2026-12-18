@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>타로 리딩</title>
+<meta name="claude:search" content="한국어 타로카드 점 웹앱. 질문을 적고 원카드, 과거·현재·미래, 관계, 선택의 갈림길, 켈틱 크로스 중 배열을 고른 뒤 부채꼴로 펼쳐진 78장 덱에서 카드를 골라 뒤집으면 자리별 해석과 종합 풀이가 나옵니다. 짙은 와인색 테이블보 위에 상아색 카드가 놓인 모습이며, 지난 리딩 기록과 결과 복사를 지원합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>타로 리딩</h1>
+    <p class="lede">질문을 하나 떠올리고, 배열을 고른 다음 끌리는 카드를 뽑아 보세요.</p>
+    <form id="setup" class="setup" autocomplete="off">
+      <fieldset>
+        <legend>배열</legend>
+        <div id="spreads" class="chips"></div>
+      </fieldset>
+      <div class="qrow">
+        <label for="q">질문 <span>(선택)</span></label>
+        <input id="q" type="text" maxlength="120" placeholder="예: 이번 이직, 지금 준비해도 될까요?">
+        <label class="tog" for="rev"><input id="rev" type="checkbox" checked> 역방향 카드 포함</label>
+      </div>
+    </form>
+  </div>
+</header>
+
+<main>
+  <section class="band cloth" aria-label="타로 테이블">
+    <svg id="ring" class="ring" viewBox="0 0 400 400" aria-hidden="true"></svg>
+    <div class="wrap stage">
+      <div id="table" class="table"></div>
+      <div id="fan" class="fan" role="group" aria-label="펼쳐진 덱"></div>
+      <p id="status" class="status" aria-live="polite"></p>
+      <div class="actions">
+        <button id="shuffle" class="btn ghost" type="button">섞기</button>
+        <button id="auto" class="btn" type="button">자동으로 뽑기</button>
+        <button id="flipall" class="btn" type="button">모두 뒤집기</button>
+        <button id="copy" class="btn" type="button">결과 복사</button>
+        <button id="again" class="btn ghost" type="button">새로 뽑기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="band paper" aria-labelledby="rh">
+    <div class="wrap">
+      <div class="rhead">
+        <h2 id="rh">리딩</h2>
+        <p id="qline" class="qline"></p>
+      </div>
+      <div id="sum" class="sum"></div>
+      <ol id="list" class="list"></ol>
+      <div id="copybox" class="copybox" hidden>
+        <p>복사가 막혀 있어요. 아래 글을 직접 선택해 복사하세요.</p>
+        <textarea id="copytext" readonly rows="8"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="band hist" aria-labelledby="hh">
+    <div class="wrap">
+      <div class="hhead">
+        <h2 id="hh">지난 리딩</h2>
+        <button id="clear" class="btn ghost small" type="button">기록 지우기</button>
+      </div>
+      <ul id="history" class="history"></ul>
+      <p class="note">기록은 이 브라우저에만 저장돼요. 타로는 스스로를 돌아보는 재미로 즐겨 주세요.</p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="cards.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
